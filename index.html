@@ -461,6 +461,38 @@
       padding: 14px 10px;
     }
 
+    .puzzle {
+      display: grid;
+      gap: 8px;
+      max-width: 340px;
+      margin: 8px auto 16px;
+    }
+
+    .puzzle button,
+    .puzzle .leer {
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: inherit;
+      font-size: 1.7rem;
+      font-weight: 800;
+      border-radius: 14px;
+      border: 3px solid #cbd5e1;
+      background: #f8fafc;
+      color: var(--ink);
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .puzzle button:hover { background: #f1f5f9; }
+
+    .puzzle .leer {
+      background: transparent;
+      border: 3px dashed #e2e8f0;
+      cursor: default;
+    }
+
     .card.play .subject {
       background: #fff1f2;
       border-color: #fecdd3;
@@ -687,21 +719,21 @@
     <div class="overlay" id="werkenOverlay" hidden>
       <div class="overlay-inner">
         <button type="button" class="close" id="closeWerken">← Zurück</button>
-        <section class="math werken" aria-label="Werken üben">
+        <section class="math werken" aria-label="Werken puzzle">
           <div class="math-top">
-            <h2>Werken üben</h2>
+            <h2>werken: puzzle</h2>
             <div class="score">🍩 <span class="score-num">0</span> Donuts</div>
           </div>
-          <p class="hint">Wähle deine Klasse und die richtige Antwort. Eine Aufgabe ohne Fehler gibt einen Donut.</p>
+          <p class="hint">Schiebe die zahlen der reihe nach: 1, 2, 3 ... Ein fertiges puzzle gibt einen donut.</p>
           <div class="classes" role="group" aria-label="Klasse">
             <button type="button" class="class-btn on" data-level="1">1. Klasse</button>
             <button type="button" class="class-btn" data-level="2">2. Klasse</button>
             <button type="button" class="class-btn" data-level="3">3. Klasse</button>
             <button type="button" class="class-btn" data-level="4">4. Klasse</button>
           </div>
-          <div class="question" id="werkenQuestion">Werken</div>
-          <div class="answers" id="werkenAnswers"></div>
+          <div class="puzzle" id="werkenBoard"></div>
           <p class="feedback" id="werkenFeedback" aria-live="polite"></p>
+          <div id="werkenAktion"></div>
         </section>
       </div>
     </div>
@@ -1247,32 +1279,158 @@
         bank: englischBank
       });
 
-      var werkenBank = {
-        1: [
-          { text: 'welches werkzeug schneidet papier?', answer: 'die schere', options: ['die schere', 'der hammer', 'der pinsel', 'das lineal'] },
-          { text: 'womit klebt man papier zusammen?', answer: 'mit kleber', options: ['mit kleber', 'mit wasser', 'mit sand', 'mit kreide'] },
-          { text: 'was braucht man zum malen?', answer: 'einen pinsel', options: ['einen pinsel', 'einen hammer', 'eine säge', 'eine zange'] },
-          { text: 'woraus macht man papier?', answer: 'aus holz', options: ['aus holz', 'aus stein', 'aus glas', 'aus metall'] }
-        ],
-        2: [
-          { text: 'womit schlägt man einen nagel ein?', answer: 'mit dem hammer', options: ['mit dem hammer', 'mit der schere', 'mit dem pinsel', 'mit dem lineal'] },
-          { text: 'welches werkzeug sägt holz?', answer: 'die säge', options: ['die säge', 'die schere', 'der pinsel', 'der kleber'] },
-          { text: 'womit misst man eine länge?', answer: 'mit dem lineal', options: ['mit dem lineal', 'mit dem pinsel', 'mit dem hammer', 'mit der schere'] },
-          { text: 'was macht man mit faden und nadel?', answer: 'nähen', options: ['nähen', 'sägen', 'kleben', 'malen'] }
-        ],
-        3: [
-          { text: 'womit bohrt man ein loch in holz?', answer: 'mit dem bohrer', options: ['mit dem bohrer', 'mit dem pinsel', 'mit der schere', 'mit dem kleber'] },
-          { text: 'womit schleift man holz glatt?', answer: 'mit schleifpapier', options: ['mit schleifpapier', 'mit wasser', 'mit einem pinsel', 'mit einem tuch'] },
-          { text: 'welcher kleber hält zwei holzstücke fest?', answer: 'der holzleim', options: ['der holzleim', 'die kreide', 'die wolle', 'die farbe'] },
-          { text: 'was macht man zuerst mit einer anleitung?', answer: 'die anleitung lesen', options: ['die anleitung lesen', 'sofort kleben', 'alles wegwerfen', 'laut singen'] }
-        ],
-        4: [
-          { text: 'womit misst man einen rechten winkel?', answer: 'mit dem geodreieck', options: ['mit dem geodreieck', 'mit dem zirkel', 'mit dem pinsel', 'mit dem hammer'] },
-          { text: 'womit schneidet man eine runde form aus holz?', answer: 'mit der laubsäge', options: ['mit der laubsäge', 'mit dem pinsel', 'mit dem kleber', 'mit dem lineal'] },
-          { text: 'wofür braucht man eine schraubzwinge?', answer: 'um etwas festzuhalten', options: ['um etwas festzuhalten', 'um zu malen', 'um zu messen', 'um zu kleben'] },
-          { text: 'welches material leitet keinen strom?', answer: 'holz', options: ['holz', 'metall', 'kupfer', 'eisen'] }
-        ]
-      };
+      /* Werken: puzzle */
+      var werkenOverlay = document.getElementById('werkenOverlay');
+      var werkenOpen = document.getElementById('openWerken');
+      var werkenClose = document.getElementById('closeWerken');
+      var werkenBoard = document.getElementById('werkenBoard');
+      var werkenFeedback = document.getElementById('werkenFeedback');
+      var werkenAktion = document.getElementById('werkenAktion');
+      var werkenClassButtons = document.querySelectorAll('#werkenOverlay .class-btn');
+
+      var werkenLevel = 1;
+      var werkenSize = 2;
+      var werkenFelder = [];
+      var werkenFertig = false;
+
+      function werkenMeldung(text, art) {
+        werkenFeedback.textContent = text;
+        werkenFeedback.className = art ? 'feedback ' + art : 'feedback';
+      }
+
+      function werkenKnopf(text, fn) {
+        werkenAktion.innerHTML = '';
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'next';
+        button.textContent = text;
+        button.addEventListener('click', fn);
+        werkenAktion.appendChild(button);
+      }
+
+      function werkenZeichnen() {
+        werkenBoard.innerHTML = '';
+        werkenBoard.style.gridTemplateColumns = 'repeat(' + werkenSize + ', minmax(0, 1fr))';
+
+        werkenFelder.forEach(function (wert, index) {
+          var element;
+          if (wert === 0) {
+            element = document.createElement('div');
+            element.className = 'leer';
+          } else {
+            element = document.createElement('button');
+            element.type = 'button';
+            element.textContent = wert;
+            element.setAttribute('aria-label', 'platte ' + wert);
+            element.addEventListener('click', function () {
+              werkenZiehen(index);
+            });
+          }
+          werkenBoard.appendChild(element);
+        });
+      }
+
+      function werkenPruefen() {
+        var fertig = true;
+        for (var i = 0; i < werkenFelder.length - 1; i++) {
+          if (werkenFelder[i] !== i + 1) {
+            fertig = false;
+            break;
+          }
+        }
+        if (!fertig) return;
+
+        werkenFertig = true;
+        donuts = donuts + 1;
+        localStorage.setItem(storeKey, String(donuts));
+        showDonuts();
+        werkenMeldung('geschafft! du bekommst einen donut 🍩', 'ok');
+        werkenKnopf('neues puzzle', werkenNeu);
+      }
+
+      function werkenZiehen(index) {
+        if (werkenFertig) return;
+
+        var leerIndex = werkenFelder.indexOf(0);
+        var reihe = Math.floor(index / werkenSize);
+        var spalte = index % werkenSize;
+        var leerReihe = Math.floor(leerIndex / werkenSize);
+        var leerSpalte = leerIndex % werkenSize;
+        var nachbar = Math.abs(reihe - leerReihe) + Math.abs(spalte - leerSpalte) === 1;
+
+        if (!nachbar) {
+          werkenMeldung('diese platte kann nicht dorthin.', 'no');
+          return;
+        }
+
+        werkenFelder[leerIndex] = werkenFelder[index];
+        werkenFelder[index] = 0;
+        werkenMeldung('', '');
+        werkenZeichnen();
+        werkenPruefen();
+      }
+
+      function werkenNeu() {
+        werkenSize = werkenLevel === 1 ? 2 : werkenLevel === 4 ? 4 : 3;
+        var anzahl = werkenSize * werkenSize;
+        werkenFelder = [];
+
+        for (var i = 1; i < anzahl; i++) {
+          werkenFelder.push(i);
+        }
+        werkenFelder.push(0);
+
+        var leer = anzahl - 1;
+        for (var n = 0; n < 200; n++) {
+          var moeglich = [];
+          var reihe = Math.floor(leer / werkenSize);
+          var spalte = leer % werkenSize;
+          if (reihe > 0) moeglich.push(leer - werkenSize);
+          if (reihe < werkenSize - 1) moeglich.push(leer + werkenSize);
+          if (spalte > 0) moeglich.push(leer - 1);
+          if (spalte < werkenSize - 1) moeglich.push(leer + 1);
+          var ziel = moeglich[Math.floor(Math.random() * moeglich.length)];
+          werkenFelder[leer] = werkenFelder[ziel];
+          werkenFelder[ziel] = 0;
+          leer = ziel;
+        }
+
+        werkenFertig = false;
+        werkenMeldung('schiebe die zahlen in die richtige reihenfolge.', '');
+        werkenKnopf('neu mischen', werkenNeu);
+        werkenZeichnen();
+      }
+
+      Array.prototype.forEach.call(werkenClassButtons, function (button) {
+        button.addEventListener('click', function () {
+          werkenLevel = Number(button.getAttribute('data-level'));
+          Array.prototype.forEach.call(werkenClassButtons, function (other) {
+            other.classList.toggle('on', other === button);
+          });
+          werkenNeu();
+        });
+      });
+
+      werkenOpen.addEventListener('click', function () {
+        werkenOverlay.hidden = false;
+        document.body.style.overflow = 'hidden';
+        if (werkenFelder.length === 0) werkenNeu();
+        werkenClose.focus();
+      });
+
+      werkenClose.addEventListener('click', function () {
+        werkenOverlay.hidden = true;
+        document.body.style.overflow = '';
+        werkenOpen.focus();
+      });
+
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && !werkenOverlay.hidden) {
+          werkenOverlay.hidden = true;
+          document.body.style.overflow = '';
+          werkenOpen.focus();
+        }
+      });
 
       var kunstBank = {
         1: [
@@ -1300,12 +1458,6 @@
           { text: 'womit mischt man farben?', answer: 'auf der palette', options: ['auf der palette', 'auf dem tisch', 'im glas', 'auf dem boden'] }
         ]
       };
-
-      createSubject({
-        overlayId: 'werkenOverlay', openId: 'openWerken', closeId: 'closeWerken',
-        questionId: 'werkenQuestion', answersId: 'werkenAnswers', feedbackId: 'werkenFeedback',
-        bank: werkenBank
-      });
 
       createSubject({
         overlayId: 'kunstOverlay', openId: 'openKunst', closeId: 'closeKunst',
