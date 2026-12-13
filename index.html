@@ -1754,26 +1754,50 @@
         localStorage.setItem(jumpLevelKey, String(nr));
       }
 
+      function jumpZufall(seed) {
+        var s = seed % 2147483647;
+        if (s <= 0) s = s + 2147483646;
+        return function () {
+          s = (s * 16807) % 2147483647;
+          return (s - 1) / 2147483646;
+        };
+      }
+
       function jumpLevelBauen(nr) {
         jumpLevelNr = nr;
         jumpPlatten = [];
         jumpSterne = [];
 
+        var zufall = jumpZufall(nr * 7919 + 101);
         var anzahl = 3 + Math.floor((nr - 1) / 4);
-        var hoehen = [240, 250, 235];
-        var x = 230;
+        var x = 200 + Math.floor(zufall() * 80);
+        var y = 235 + Math.floor(zufall() * 3) * 15;
+        var richtung = zufall() < 0.5 ? -1 : 1;
 
         for (var i = 0; i < anzahl; i++) {
-          var breite = 120 + ((nr + i) % 3) * 20;
-          var y = hoehen[(nr + i) % 3];
+          var breite = 100 + Math.floor(zufall() * 4) * 22;
           jumpPlatten.push({ x: x, y: y, w: breite });
-          x = x + breite + 70 + ((nr + i) % 2) * 20;
+
+          var schritt = 15 + Math.floor(zufall() * 3) * 10;
+          var nachbar = y + richtung * schritt;
+          if (zufall() < 0.25) nachbar = y;
+          if (nachbar < 220 || nachbar > 285) {
+            richtung = -richtung;
+            nachbar = y + richtung * schritt;
+            if (nachbar < 220) nachbar = 220;
+            if (nachbar > 285) nachbar = 285;
+          }
+          if (zufall() < 0.3) richtung = -richtung;
+
+          var luecke = 50 + Math.floor(zufall() * 4) * 15;
+          x = x + breite + luecke;
+          y = nachbar;
         }
 
         var mitte = Math.floor(anzahl / 2);
         [0, mitte, anzahl - 1].forEach(function (index) {
           var p = jumpPlatten[index];
-          jumpSterne.push({ x: p.x + p.w / 2, y: p.y - 55, weg: false });
+          jumpSterne.push({ x: p.x + p.w / 2, y: p.y - (45 + Math.floor(zufall() * 2) * 10), weg: false });
         });
 
         jumpWeltBreite = Math.max(900, x + 140);
