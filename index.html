@@ -1096,7 +1096,7 @@
             <h2>jump and run</h2>
             <div class="score">🍩 <span class="score-num">0</span> Donuts</div>
           </div>
-          <p class="hint">In jedem level sammelst du drei sterne. Mit ← → läufst du, mit ↑ springst du. Eine runde mit 20 leveln kostet einen donut, der beim start abgezogen wird.</p>
+          <p class="hint">In jedem level sammelst du drei sterne. Mit ← → läufst du, mit ↑ springst du. Jedes level kostet einen donut, der beim start abgezogen wird.</p>
           <p class="jump-info" id="jumpLevel">level 1 von 20</p>
           <div class="jump-wrap">
             <canvas id="jumpCanvas" width="640" height="360"></canvas>
@@ -4185,8 +4185,14 @@
 
         if (jumpLevelNr < jumpMaxLevel) {
           jumpLevelSpeichern(jumpLevelNr + 1);
-          jumpMeldung('level ' + jumpLevelNr + ' geschafft!', 'ok');
-          jumpKnopf('nächster level →', true, jumpNaechsterLevel);
+
+          if (donuts < 1) {
+            jumpMeldung('level ' + jumpLevelNr + ' geschafft! für das nächste level brauchst du 1 donut.', 'ok');
+            jumpKnopf('keine donuts', false, jumpNaechsterLevel);
+          } else {
+            jumpMeldung('level ' + jumpLevelNr + ' geschafft!', 'ok');
+            jumpKnopf('nächster level (1 🍩)', true, jumpNaechsterLevel);
+          }
         } else {
           jumpLevelSpeichern(1);
           jumpMeldung('super! du hast alle ' + jumpMaxLevel + ' level geschafft 🎉', 'ok');
@@ -4201,6 +4207,16 @@
       }
 
       function jumpNaechsterLevel() {
+        if (donuts < 1) {
+          jumpMeldung('du brauchst 1 donut für das nächste level. löse zuerst eine aufgabe.', 'no');
+          jumpKnopf('keine donuts', false, jumpNaechsterLevel);
+          return;
+        }
+
+        donuts = donuts - 1;
+        localStorage.setItem(storeKey, String(donuts));
+        showDonuts();
+
         jumpLevelBauen(jumpLevelNr + 1);
         jumpAktion.innerHTML = '';
         jumpMeldung('sammle alle sterne.', '');
@@ -4296,11 +4312,11 @@
           jumpMeldung('du brauchst 1 donut. löse zuerst eine aufgabe.', 'no');
           jumpKnopf('keine donuts', false, jumpRunde);
         } else if (jumpLevelNr > 1) {
-          jumpMeldung('du machst bei level ' + jumpLevelNr + ' weiter. 1 runde = 1 donut.', '');
-          jumpKnopf('weiter bei level ' + jumpLevelNr + ' (1 🍩)', true, jumpRunde);
+          jumpMeldung('du machst bei level ' + jumpLevelNr + ' weiter. 1 level = 1 donut.', '');
+          jumpKnopf('level ' + jumpLevelNr + ' starten (1 🍩)', true, jumpRunde);
         } else {
-          jumpMeldung('1 runde = 1 donut.', '');
-          jumpKnopf('runde starten (1 🍩)', true, jumpRunde);
+          jumpMeldung('1 level = 1 donut.', '');
+          jumpKnopf('level 1 starten (1 🍩)', true, jumpRunde);
         }
       }
 
