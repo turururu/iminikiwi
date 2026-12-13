@@ -792,6 +792,119 @@
 
     .karte:disabled { cursor: default; }
 
+    .card.ziel {
+      border-color: var(--sun);
+      box-shadow: 0 6px 0 var(--sun);
+    }
+
+    .ziel-liste {
+      display: grid;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .ziel-wahl {
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 800;
+      text-align: left;
+      padding: 10px 14px;
+      border: 3px solid #fde68a;
+      border-radius: 14px;
+      background: #fffbeb;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .ziel-wahl:hover,
+    .ziel-wahl:focus-visible {
+      background: #fef3c7;
+      border-color: var(--sun);
+      outline: none;
+    }
+
+    .ziel-name {
+      margin: 12px 0 8px;
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .ziel-balken {
+      height: 18px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      border: 3px solid #e2e8f0;
+      overflow: hidden;
+    }
+
+    .ziel-fuell {
+      height: 100%;
+      background: var(--sun);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .ziel-stand {
+      margin: 8px 0 12px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: #475569;
+    }
+
+    .ziel-knoepfe {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .ziel-knopf {
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 800;
+      padding: 10px 14px;
+      border: 3px solid #fcd34d;
+      border-radius: 14px;
+      background: #fef3c7;
+      color: #78350f;
+      cursor: pointer;
+    }
+
+    .ziel-knopf:disabled {
+      border-color: #e2e8f0;
+      background: #f8fafc;
+      color: #94a3b8;
+      cursor: default;
+    }
+
+    .ziel-link {
+      display: block;
+      margin-top: 10px;
+      padding: 0;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #64748b;
+      background: none;
+      border: none;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    .ziel-fertig {
+      margin: 8px 0 12px;
+      font-size: 1rem;
+      font-weight: 800;
+      color: #065f46;
+    }
+
+    .ziel-abzeichen {
+      margin-top: 12px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #475569;
+    }
+
     .note {
       margin-top: 32px;
       background: #fff8e1;
@@ -867,6 +980,14 @@
           <li><button type="button" class="subject subject-btn" id="openWerken">Werken ▶</button></li>
           <li><button type="button" class="subject subject-btn" id="openKunst">Kunst ▶</button></li>
         </ul>
+      </article>
+
+      <article class="card ziel">
+        <span class="icon" role="img" aria-label="Ziel">🎯</span>
+        <h2>mein ziel</h2>
+        <p>Spare donuts für ein großes ziel.</p>
+        <div id="zielInhalt"></div>
+        <p class="feedback" id="zielFeedback" aria-live="polite"></p>
       </article>
     </section>
 
@@ -1152,6 +1273,8 @@
         Array.prototype.forEach.call(document.querySelectorAll('.score-num'), function (el) {
           el.textContent = donuts;
         });
+
+        if (zielBereit) zielZeichnen();
       }
 
       var solved = false;
@@ -4742,6 +4865,216 @@
       elternCodeErzeugenBtn.addEventListener('click', eigeneCodeErzeugen);
       elternCodeKopierenBtn.addEventListener('click', eigeneCodeKopieren);
       elternCodeEinlesenBtn.addEventListener('click', eigeneCodeEinlesen);
+
+      /* Donut-Sparziel */
+      var zielKey = 'iminikiwi-ziel';
+      var sparenKey = 'iminikiwi-sparen';
+      var abzeichenKey = 'iminikiwi-abzeichen';
+      var zielBereit = false;
+      var ziel = null;
+      var gespart = 0;
+      var abzeichenListe = [];
+
+      var zielIdeen = [
+        { name: 'goldener stern', emoji: '⭐', kosten: 10 },
+        { name: 'regenbogen', emoji: '🌈', kosten: 20 },
+        { name: 'neues spiel', emoji: '🎮', kosten: 30 },
+        { name: 'großer wunsch', emoji: '🎁', kosten: 50 }
+      ];
+
+      function zielMeldung(text, art) {
+        var feld = document.getElementById('zielFeedback');
+        feld.textContent = text;
+        feld.className = art ? 'feedback ' + art : 'feedback';
+      }
+
+      function zielLaden() {
+        var gespeichert = parseInt(localStorage.getItem(sparenKey), 10);
+        gespart = isNaN(gespeichert) || gespeichert < 0 ? 0 : gespeichert;
+
+        try {
+          abzeichenListe = JSON.parse(localStorage.getItem(abzeichenKey)) || [];
+        } catch (e) {
+          abzeichenListe = [];
+        }
+        if (!Array.isArray(abzeichenListe)) abzeichenListe = [];
+
+        var roh = null;
+        try {
+          roh = JSON.parse(localStorage.getItem(zielKey));
+        } catch (e) {
+          roh = null;
+        }
+
+        if (roh && typeof roh.name === 'string' && typeof roh.emoji === 'string' && Number(roh.kosten) > 0) {
+          ziel = { name: roh.name, emoji: roh.emoji, kosten: Number(roh.kosten) };
+        } else {
+          ziel = null;
+        }
+      }
+
+      function zielSpeichern() {
+        if (ziel) {
+          localStorage.setItem(zielKey, JSON.stringify(ziel));
+        } else {
+          localStorage.removeItem(zielKey);
+        }
+
+        localStorage.setItem(sparenKey, String(gespart));
+        localStorage.setItem(abzeichenKey, JSON.stringify(abzeichenListe));
+      }
+
+      function zielZeichnen() {
+        var inhalt = document.getElementById('zielInhalt');
+        if (!inhalt) return;
+
+        inhalt.innerHTML = '';
+
+        if (abzeichenListe.length > 0) {
+          var abzeichen = document.createElement('p');
+          abzeichen.className = 'ziel-abzeichen';
+          abzeichen.textContent = 'deine abzeichen: ' + abzeichenListe.map(function (eintrag) {
+            return eintrag.emoji;
+          }).join(' ');
+          inhalt.appendChild(abzeichen);
+        }
+
+        if (!ziel) {
+          var wahl = document.createElement('div');
+          wahl.className = 'ziel-liste';
+
+          zielIdeen.forEach(function (idee) {
+            var knopf = document.createElement('button');
+            knopf.type = 'button';
+            knopf.className = 'ziel-wahl';
+            knopf.textContent = idee.emoji + ' ' + idee.name + ' · ' + idee.kosten + ' 🍩';
+            knopf.addEventListener('click', function () {
+              ziel = { name: idee.name, emoji: idee.emoji, kosten: idee.kosten };
+              zielSpeichern();
+              zielZeichnen();
+              zielMeldung('gutes ziel! spare jetzt donuts dafür.', 'ok');
+            });
+            wahl.appendChild(knopf);
+          });
+
+          inhalt.appendChild(wahl);
+
+          if (gespart > 0) {
+            var standLeer = document.createElement('p');
+            standLeer.className = 'ziel-stand';
+            standLeer.textContent = 'du hast schon ' + gespart + ' 🍩 gespart.';
+            inhalt.appendChild(standLeer);
+          }
+
+          return;
+        }
+
+        var kopf = document.createElement('p');
+        kopf.className = 'ziel-name';
+        kopf.textContent = ziel.emoji + ' ' + ziel.name;
+        inhalt.appendChild(kopf);
+
+        var balken = document.createElement('div');
+        balken.className = 'ziel-balken';
+        var fuell = document.createElement('div');
+        fuell.className = 'ziel-fuell';
+        fuell.style.width = Math.min(100, Math.round((gespart / ziel.kosten) * 100)) + '%';
+        balken.appendChild(fuell);
+        inhalt.appendChild(balken);
+
+        var stand = document.createElement('p');
+        stand.className = 'ziel-stand';
+        stand.textContent = 'gespart: ' + Math.min(gespart, ziel.kosten) + ' von ' + ziel.kosten + ' 🍩';
+        inhalt.appendChild(stand);
+
+        if (gespart >= ziel.kosten) {
+          var jubel = document.createElement('p');
+          jubel.className = 'ziel-fertig';
+          jubel.textContent = 'geschafft! zeig das einem erwachsenen und hol dir deine belohnung. 🎉';
+          inhalt.appendChild(jubel);
+
+          var holen = document.createElement('button');
+          holen.type = 'button';
+          holen.className = 'ziel-knopf';
+          holen.textContent = 'belohnung geholt';
+          holen.addEventListener('click', function () {
+            abzeichenListe.push({ name: ziel.name, emoji: ziel.emoji });
+            gespart = gespart - ziel.kosten;
+            ziel = null;
+            zielSpeichern();
+            zielZeichnen();
+            zielMeldung('dein abzeichen ist da! jetzt kannst du ein neues ziel wählen.', 'ok');
+          });
+          inhalt.appendChild(holen);
+          return;
+        }
+
+        var knoepfe = document.createElement('div');
+        knoepfe.className = 'ziel-knoepfe';
+
+        var einer = document.createElement('button');
+        einer.type = 'button';
+        einer.className = 'ziel-knopf';
+        einer.textContent = '1 donut sparen';
+        einer.disabled = donuts < 1;
+        einer.addEventListener('click', function () {
+          zielSparen(1);
+        });
+        knoepfe.appendChild(einer);
+
+        var alles = document.createElement('button');
+        alles.type = 'button';
+        alles.className = 'ziel-knopf';
+        alles.textContent = 'alles sparen';
+        alles.disabled = donuts < 1;
+        alles.addEventListener('click', function () {
+          zielSparen(donuts);
+        });
+        knoepfe.appendChild(alles);
+
+        inhalt.appendChild(knoepfe);
+
+        var aendern = document.createElement('button');
+        aendern.type = 'button';
+        aendern.className = 'ziel-link';
+        aendern.textContent = 'ziel ändern';
+        aendern.addEventListener('click', function () {
+          ziel = null;
+          zielSpeichern();
+          zielZeichnen();
+          zielMeldung('wähle ein neues ziel. deine gesparten donuts bleiben gespart.', '');
+        });
+        inhalt.appendChild(aendern);
+      }
+
+      function zielSparen(anzahl) {
+        if (!ziel) return;
+
+        var rest = ziel.kosten - gespart;
+        var betrag = Math.min(anzahl, donuts, rest);
+
+        if (betrag < 1) {
+          zielMeldung('du hast keine donuts zum sparen.', 'no');
+          return;
+        }
+
+        donuts = donuts - betrag;
+        gespart = gespart + betrag;
+        localStorage.setItem(storeKey, String(donuts));
+        zielSpeichern();
+        showDonuts();
+        zielZeichnen();
+
+        if (gespart >= ziel.kosten) {
+          zielMeldung('dein ziel ist voll! du hast ' + ziel.kosten + ' donuts gespart.', 'ok');
+        } else {
+          zielMeldung('toll! du hast ' + gespart + (gespart === 1 ? ' donut' : ' donuts') + ' von ' + ziel.kosten + ' gespart.', 'ok');
+        }
+      }
+
+      zielLaden();
+      zielBereit = true;
+      zielZeichnen();
 
       document.addEventListener('keydown', function (event) {
         if (event.key === 'Escape' && !elternOverlay.hidden) elternSchliessen();
