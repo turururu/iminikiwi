@@ -292,6 +292,16 @@
       color: #065f46;
     }
 
+    .story {
+      background: #fff7ed;
+      border: 3px solid #fed7aa;
+      border-radius: 18px;
+      padding: 16px 18px;
+      margin: 0 0 20px;
+      font-size: 1.08rem;
+      line-height: 1.6;
+    }
+
     .question {
       font-size: clamp(2rem, 6vw, 2.8rem);
       font-weight: 800;
@@ -564,13 +574,14 @@
             <h2>Lesen üben</h2>
             <div class="score">🍩 <span class="score-num">0</span> Donuts</div>
           </div>
-          <p class="hint">Lies den kurzen Text. Wähle die richtige Antwort. Eine Aufgabe ohne Fehler gibt einen Donut.</p>
+          <p class="hint">Lies den text. Drücke dann auf „weiter“. Jede richtige antwort ohne fehler gibt einen donut.</p>
           <div class="classes" role="group" aria-label="Klasse">
             <button type="button" class="class-btn on" data-level="1">1. Klasse</button>
             <button type="button" class="class-btn" data-level="2">2. Klasse</button>
             <button type="button" class="class-btn" data-level="3">3. Klasse</button>
             <button type="button" class="class-btn" data-level="4">4. Klasse</button>
           </div>
+          <div class="story" id="lesenStory"></div>
           <div class="question" id="lesenQuestion">Lesen</div>
           <div class="answers" id="lesenAnswers"></div>
           <p class="feedback" id="lesenFeedback" aria-live="polite"></p>
@@ -800,29 +811,21 @@
         var questionEl = document.getElementById(config.questionId);
         var answersEl = document.getElementById(config.answersId);
         var feedbackEl = document.getElementById(config.feedbackId);
+        var storyEl = config.storyId ? document.getElementById(config.storyId) : null;
         var classButtons = overlay.querySelectorAll('.class-btn');
 
         var level = 1;
         var solved = false;
         var earned = true;
         var last = -1;
+        var story = null;
+        var questionIndex = 0;
 
-        function newTask() {
+        function renderQuestion(task, nextLabel, nextAction) {
           solved = false;
           earned = true;
           feedbackEl.textContent = '';
           feedbackEl.className = 'feedback';
-
-          var list = config.bank[level];
-          var index = Math.floor(Math.random() * list.length);
-          if (list.length > 1) {
-            while (index === last) {
-              index = Math.floor(Math.random() * list.length);
-            }
-          }
-          last = index;
-
-          var task = list[index];
           questionEl.textContent = task.text;
           answersEl.innerHTML = '';
 
@@ -857,8 +860,8 @@
                 var next = document.createElement('button');
                 next.type = 'button';
                 next.className = 'next';
-                next.textContent = 'Nächste Aufgabe →';
-                next.addEventListener('click', newTask);
+                next.textContent = nextLabel;
+                next.addEventListener('click', nextAction);
                 answersEl.appendChild(next);
               } else {
                 earned = false;
@@ -871,6 +874,70 @@
 
             answersEl.appendChild(button);
           });
+        }
+
+        function showStoryQuestion() {
+          var questions = story.questions;
+          var isLast = questionIndex === questions.length - 1;
+          questionEl.hidden = false;
+          renderQuestion(
+            questions[questionIndex],
+            isLast ? 'Neue Geschichte →' : 'Nächste Frage →',
+            function () {
+              if (isLast) {
+                newTask();
+              } else {
+                questionIndex = questionIndex + 1;
+                showStoryQuestion();
+              }
+            }
+          );
+        }
+
+        function showStoryStart() {
+          questionEl.hidden = true;
+          answersEl.innerHTML = '';
+          feedbackEl.textContent = '';
+          feedbackEl.className = 'feedback';
+
+          var button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'next';
+          button.textContent = 'Weiter →';
+          button.addEventListener('click', function () {
+            questionIndex = 0;
+            showStoryQuestion();
+          });
+          answersEl.appendChild(button);
+        }
+
+        function newTask() {
+          if (config.stories) {
+            var stories = config.stories[level];
+            var storyIndex = Math.floor(Math.random() * stories.length);
+            if (stories.length > 1) {
+              while (storyIndex === last) {
+                storyIndex = Math.floor(Math.random() * stories.length);
+              }
+            }
+            last = storyIndex;
+            story = stories[storyIndex];
+            questionIndex = 0;
+            storyEl.textContent = story.text;
+            showStoryStart();
+            return;
+          }
+
+          var list = config.bank[level];
+          var index = Math.floor(Math.random() * list.length);
+          if (list.length > 1) {
+            while (index === last) {
+              index = Math.floor(Math.random() * list.length);
+            }
+          }
+          last = index;
+          questionEl.hidden = false;
+          renderQuestion(list[index], 'Nächste Aufgabe →', newTask);
         }
 
         Array.prototype.forEach.call(classButtons, function (button) {
@@ -932,30 +999,71 @@
         ]
       };
 
-      var lesenBank = {
+      var lesenStories = {
         1: [
-          { text: 'lisa hat einen roten ball. welche farbe hat der ball?', answer: 'rot', options: ['rot', 'blau', 'grün', 'gelb'] },
-          { text: 'tom trinkt milch. was trinkt tom?', answer: 'milch', options: ['milch', 'wasser', 'saft', 'tee'] },
-          { text: 'der hund bellt. welches tier bellt?', answer: 'der hund', options: ['der hund', 'die katze', 'der fisch', 'der vogel'] },
-          { text: 'mia liest ein buch. was liest mia?', answer: 'ein buch', options: ['ein buch', 'ein heft', 'eine zeitung', 'ein bild'] }
+          {
+            text: 'mila hat eine katze. die katze heißt mimi. mimi ist schwarz und spielt gern mit dem ball.',
+            questions: [
+              { text: 'wie heißt die katze?', answer: 'mimi', options: ['mimi', 'mila', 'momo', 'maus'] },
+              { text: 'welche farbe hat die katze?', answer: 'schwarz', options: ['schwarz', 'weiß', 'rot', 'braun'] }
+            ]
+          },
+          {
+            text: 'ben hat hunger. er isst ein brot mit käse. danach trinkt er wasser.',
+            questions: [
+              { text: 'was isst ben?', answer: 'ein brot mit käse', options: ['ein brot mit käse', 'einen apfel', 'ein ei', 'eine suppe'] },
+              { text: 'was trinkt ben?', answer: 'wasser', options: ['wasser', 'milch', 'saft', 'tee'] }
+            ]
+          }
         ],
         2: [
-          { text: 'ben geht in den garten. wo ist ben?', answer: 'im garten', options: ['im garten', 'in der schule', 'im kino', 'im bad'] },
-          { text: 'anna hat drei äpfel. wie viele äpfel hat anna?', answer: 'drei', options: ['drei', 'zwei', 'vier', 'fünf'] },
-          { text: 'der ball ist rund. wie ist der ball?', answer: 'rund', options: ['rund', 'eckig', 'spitz', 'lang'] },
-          { text: 'lena gibt der katze futter. wen füttert lena?', answer: 'die katze', options: ['die katze', 'den hund', 'das pferd', 'den fisch'] }
+          {
+            text: 'im garten steht ein großer apfelbaum. tom klettert hinauf. er pflückt fünf äpfel. seine schwester lina legt sie in einen korb.',
+            questions: [
+              { text: 'wie viele äpfel pflückt tom?', answer: 'fünf', options: ['fünf', 'drei', 'vier', 'sechs'] },
+              { text: 'wohin legt lina die äpfel?', answer: 'in einen korb', options: ['in einen korb', 'in die tasche', 'auf den tisch', 'in den rucksack'] }
+            ]
+          },
+          {
+            text: 'am morgen fährt anna mit dem fahrrad zur schule. sie fährt an der bäckerei vorbei. der weg dauert zehn minuten.',
+            questions: [
+              { text: 'womit fährt anna?', answer: 'mit dem fahrrad', options: ['mit dem fahrrad', 'mit dem bus', 'mit dem auto', 'zu fuß'] },
+              { text: 'wie lange dauert der weg?', answer: 'zehn minuten', options: ['zehn minuten', 'fünf minuten', 'eine stunde', 'zwanzig minuten'] }
+            ]
+          }
         ],
         3: [
-          { text: 'pia packt ihren rucksack. sie nimmt ein brot und einen apfel mit. wohin geht pia?', answer: 'in die schule', options: ['in die schule', 'ins kino', 'ins schwimmbad', 'zum arzt'] },
-          { text: 'der regen fällt vom himmel. was braucht man?', answer: 'einen regenschirm', options: ['einen regenschirm', 'eine sonnenbrille', 'einen schlitten', 'einen fächer'] },
-          { text: 'max liest gern geschichten über tiere. was liest max gern?', answer: 'geschichten über tiere', options: ['geschichten über tiere', 'zeitungen', 'briefe', 'rechnungen'] },
-          { text: 'der laden ist geschlossen. was bedeutet „geschlossen“?', answer: 'zu', options: ['zu', 'offen', 'neu', 'groß'] }
+          {
+            text: 'es ist samstag. lea und ihr vater gehen in den wald. sie suchen einen schönen platz für ein picknick. plötzlich hört lea ein klopfen. ein specht sucht würmer im alten baum. lea bleibt ganz still und schaut zu.',
+            questions: [
+              { text: 'an welchem tag gehen sie in den wald?', answer: 'samstag', options: ['samstag', 'sonntag', 'montag', 'freitag'] },
+              { text: 'welches tier klopft an den baum?', answer: 'ein specht', options: ['ein specht', 'ein eichhörnchen', 'ein fuchs', 'ein reh'] },
+              { text: 'was sucht der specht?', answer: 'würmer', options: ['würmer', 'nüsse', 'beeren', 'blätter'] }
+            ]
+          },
+          {
+            text: 'frau berg öffnet am morgen die bibliothek. sie stellt die neuen bücher ins regal. dann kommen die kinder der dritten klasse. jedes kind darf ein buch ausleihen.',
+            questions: [
+              { text: 'was macht frau berg zuerst?', answer: 'sie stellt die neuen bücher ins regal', options: ['sie stellt die neuen bücher ins regal', 'sie schließt die bibliothek', 'sie liest ein buch vor', 'sie putzt die fenster'] },
+              { text: 'wie viele bücher darf jedes kind ausleihen?', answer: 'ein buch', options: ['ein buch', 'zwei bücher', 'drei bücher', 'kein buch'] }
+            ]
+          }
         ],
         4: [
-          { text: 'das mädchen freut sich, weil es morgen geburtstag hat. warum freut sich das mädchen?', answer: 'weil es morgen geburtstag hat', options: ['weil es morgen geburtstag hat', 'weil es schlafen will', 'weil es hunger hat', 'weil es regnet'] },
-          { text: 'obwohl es regnet, geht jonas nach draußen. wie ist das wetter?', answer: 'regnerisch', options: ['regnerisch', 'sonnig', 'windstill', 'trocken'] },
-          { text: 'der lehrer sagt: „bitte leise.“ was sollen die kinder machen?', answer: 'leise sein', options: ['leise sein', 'laut singen', 'rennen', 'essen'] },
-          { text: 'was bedeutet „pünktlich“?', answer: 'genau zur richtigen zeit', options: ['genau zur richtigen zeit', 'viel zu spät', 'gar nicht', 'irgendwann'] }
+          {
+            text: 'weil es lange geregnet hat, ist der rasen auf dem schulhof nass. die kinder spielen deshalb auf dem asphalt. viele stehen am eingang und unterhalten sich. als die sonne kommt, trocknet der rasen.',
+            questions: [
+              { text: 'warum spielen die kinder nicht auf dem rasen?', answer: 'weil er nass ist', options: ['weil er nass ist', 'weil er zu klein ist', 'weil die lehrer es verbieten', 'weil es schneit'] },
+              { text: 'was passiert, als die sonne kommt?', answer: 'der rasen trocknet', options: ['der rasen trocknet', 'es regnet weiter', 'die kinder gehen heim', 'die schule endet'] }
+            ]
+          },
+          {
+            text: 'jonas hat ein aquarium. darin schwimmen sechs fische. jeden abend füttert er sie mit kleinen flöckchen. sein onkel erklärt ihm, dass zu viel futter die fische krank macht.',
+            questions: [
+              { text: 'wie viele fische schwimmen im aquarium?', answer: 'sechs', options: ['sechs', 'fünf', 'sieben', 'acht'] },
+              { text: 'was passiert bei zu viel futter?', answer: 'die fische werden krank', options: ['die fische werden krank', 'die fische werden größer', 'das wasser wird warm', 'die fische schlafen'] }
+            ]
+          }
         ]
       };
 
@@ -995,7 +1103,7 @@
       createSubject({
         overlayId: 'lesenOverlay', openId: 'openLesen', closeId: 'closeLesen',
         questionId: 'lesenQuestion', answersId: 'lesenAnswers', feedbackId: 'lesenFeedback',
-        bank: lesenBank
+        stories: lesenStories, storyId: 'lesenStory'
       });
 
       createSubject({
