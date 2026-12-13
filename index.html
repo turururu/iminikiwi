@@ -433,16 +433,30 @@
       box-shadow: 0 6px 0 var(--sun);
     }
 
+    .overlay .math.werken {
+      border-color: #0d9488;
+      box-shadow: 0 6px 0 #0d9488;
+    }
+
+    .overlay .math.kunst {
+      border-color: #8b5cf6;
+      box-shadow: 0 6px 0 #8b5cf6;
+    }
+
     .math.deutsch .question,
     .math.lesen .question,
-    .math.englisch .question {
+    .math.englisch .question,
+    .math.werken .question,
+    .math.kunst .question {
       font-size: clamp(1.2rem, 3.6vw, 1.6rem);
       line-height: 1.35;
     }
 
     .math.deutsch .answer,
     .math.lesen .answer,
-    .math.englisch .answer {
+    .math.englisch .answer,
+    .math.werken .answer,
+    .math.kunst .answer {
       font-size: 1.15rem;
       padding: 14px 10px;
     }
@@ -514,8 +528,8 @@
         <h2>Kreativ sein</h2>
         <p>Male, bastle und denk dir eigene Ideen aus.</p>
         <ul class="subjects">
-          <li class="subject">Werken</li>
-          <li class="subject">Kunst</li>
+          <li><button type="button" class="subject subject-btn" id="openWerken">Werken ▶</button></li>
+          <li><button type="button" class="subject subject-btn" id="openKunst">Kunst ▶</button></li>
         </ul>
       </article>
     </section>
@@ -609,6 +623,50 @@
           <div class="question" id="englischQuestion">Englisch</div>
           <div class="answers" id="englischAnswers"></div>
           <p class="feedback" id="englischFeedback" aria-live="polite"></p>
+        </section>
+      </div>
+    </div>
+
+    <div class="overlay" id="werkenOverlay" hidden>
+      <div class="overlay-inner">
+        <button type="button" class="close" id="closeWerken">← Zurück</button>
+        <section class="math werken" aria-label="Werken üben">
+          <div class="math-top">
+            <h2>Werken üben</h2>
+            <div class="score">🍩 <span class="score-num">0</span> Donuts</div>
+          </div>
+          <p class="hint">Wähle deine Klasse und die richtige Antwort. Eine Aufgabe ohne Fehler gibt einen Donut.</p>
+          <div class="classes" role="group" aria-label="Klasse">
+            <button type="button" class="class-btn on" data-level="1">1. Klasse</button>
+            <button type="button" class="class-btn" data-level="2">2. Klasse</button>
+            <button type="button" class="class-btn" data-level="3">3. Klasse</button>
+            <button type="button" class="class-btn" data-level="4">4. Klasse</button>
+          </div>
+          <div class="question" id="werkenQuestion">Werken</div>
+          <div class="answers" id="werkenAnswers"></div>
+          <p class="feedback" id="werkenFeedback" aria-live="polite"></p>
+        </section>
+      </div>
+    </div>
+
+    <div class="overlay" id="kunstOverlay" hidden>
+      <div class="overlay-inner">
+        <button type="button" class="close" id="closeKunst">← Zurück</button>
+        <section class="math kunst" aria-label="Kunst üben">
+          <div class="math-top">
+            <h2>Kunst üben</h2>
+            <div class="score">🍩 <span class="score-num">0</span> Donuts</div>
+          </div>
+          <p class="hint">Wähle deine Klasse und die richtige Antwort. Eine Aufgabe ohne Fehler gibt einen Donut.</p>
+          <div class="classes" role="group" aria-label="Klasse">
+            <button type="button" class="class-btn on" data-level="1">1. Klasse</button>
+            <button type="button" class="class-btn" data-level="2">2. Klasse</button>
+            <button type="button" class="class-btn" data-level="3">3. Klasse</button>
+            <button type="button" class="class-btn" data-level="4">4. Klasse</button>
+          </div>
+          <div class="question" id="kunstQuestion">Kunst</div>
+          <div class="answers" id="kunstAnswers"></div>
+          <p class="feedback" id="kunstFeedback" aria-live="polite"></p>
         </section>
       </div>
     </div>
@@ -1114,6 +1172,72 @@
         overlayId: 'englischOverlay', openId: 'openEnglisch', closeId: 'closeEnglisch',
         questionId: 'englischQuestion', answersId: 'englischAnswers', feedbackId: 'englischFeedback',
         bank: englischBank
+      });
+
+      var werkenBank = {
+        1: [
+          { text: 'welches werkzeug schneidet papier?', answer: 'die schere', options: ['die schere', 'der hammer', 'der pinsel', 'das lineal'] },
+          { text: 'womit klebt man papier zusammen?', answer: 'mit kleber', options: ['mit kleber', 'mit wasser', 'mit sand', 'mit kreide'] },
+          { text: 'was braucht man zum malen?', answer: 'einen pinsel', options: ['einen pinsel', 'einen hammer', 'eine säge', 'eine zange'] },
+          { text: 'woraus macht man papier?', answer: 'aus holz', options: ['aus holz', 'aus stein', 'aus glas', 'aus metall'] }
+        ],
+        2: [
+          { text: 'womit schlägt man einen nagel ein?', answer: 'mit dem hammer', options: ['mit dem hammer', 'mit der schere', 'mit dem pinsel', 'mit dem lineal'] },
+          { text: 'welches werkzeug sägt holz?', answer: 'die säge', options: ['die säge', 'die schere', 'der pinsel', 'der kleber'] },
+          { text: 'womit misst man eine länge?', answer: 'mit dem lineal', options: ['mit dem lineal', 'mit dem pinsel', 'mit dem hammer', 'mit der schere'] },
+          { text: 'was macht man mit faden und nadel?', answer: 'nähen', options: ['nähen', 'sägen', 'kleben', 'malen'] }
+        ],
+        3: [
+          { text: 'womit bohrt man ein loch in holz?', answer: 'mit dem bohrer', options: ['mit dem bohrer', 'mit dem pinsel', 'mit der schere', 'mit dem kleber'] },
+          { text: 'womit schleift man holz glatt?', answer: 'mit schleifpapier', options: ['mit schleifpapier', 'mit wasser', 'mit einem pinsel', 'mit einem tuch'] },
+          { text: 'welcher kleber hält zwei holzstücke fest?', answer: 'der holzleim', options: ['der holzleim', 'die kreide', 'die wolle', 'die farbe'] },
+          { text: 'was macht man zuerst mit einer anleitung?', answer: 'die anleitung lesen', options: ['die anleitung lesen', 'sofort kleben', 'alles wegwerfen', 'laut singen'] }
+        ],
+        4: [
+          { text: 'womit misst man einen rechten winkel?', answer: 'mit dem geodreieck', options: ['mit dem geodreieck', 'mit dem zirkel', 'mit dem pinsel', 'mit dem hammer'] },
+          { text: 'womit schneidet man eine runde form aus holz?', answer: 'mit der laubsäge', options: ['mit der laubsäge', 'mit dem pinsel', 'mit dem kleber', 'mit dem lineal'] },
+          { text: 'wofür braucht man eine schraubzwinge?', answer: 'um etwas festzuhalten', options: ['um etwas festzuhalten', 'um zu malen', 'um zu messen', 'um zu kleben'] },
+          { text: 'welches material leitet keinen strom?', answer: 'holz', options: ['holz', 'metall', 'kupfer', 'eisen'] }
+        ]
+      };
+
+      var kunstBank = {
+        1: [
+          { text: 'welche farbe entsteht aus gelb und blau?', answer: 'grün', options: ['grün', 'rot', 'braun', 'schwarz'] },
+          { text: 'womit malt man mit wasserfarben?', answer: 'mit dem pinsel', options: ['mit dem pinsel', 'mit dem hammer', 'mit der schere', 'mit dem lineal'] },
+          { text: 'welche form ist rund?', answer: 'der kreis', options: ['der kreis', 'das quadrat', 'das dreieck', 'das rechteck'] },
+          { text: 'womit zeichnet man?', answer: 'mit dem stift', options: ['mit dem stift', 'mit dem kleber', 'mit der säge', 'mit dem hammer'] }
+        ],
+        2: [
+          { text: 'welche farbe entsteht aus rot und blau?', answer: 'lila', options: ['lila', 'grün', 'orange', 'gelb'] },
+          { text: 'wie nennt man ein bild von einer person?', answer: 'porträt', options: ['porträt', 'landschaft', 'plakat', 'muster'] },
+          { text: 'welche form hat drei ecken?', answer: 'das dreieck', options: ['das dreieck', 'das quadrat', 'der kreis', 'das rechteck'] },
+          { text: 'womit kann man ohne pinsel farbe auftragen?', answer: 'mit den fingern', options: ['mit den fingern', 'mit dem hammer', 'mit der schere', 'mit dem lineal'] }
+        ],
+        3: [
+          { text: 'welche farbe entsteht aus gelb und rot?', answer: 'orange', options: ['orange', 'grün', 'lila', 'blau'] },
+          { text: 'was ist ein stillleben?', answer: 'ein bild mit gegenständen', options: ['ein bild mit gegenständen', 'ein bild von einem menschen', 'ein bild von tieren in bewegung', 'ein bild von einem gebäude'] },
+          { text: 'welches material ist zum modellieren gut?', answer: 'ton', options: ['ton', 'papier', 'glas', 'stoff'] },
+          { text: 'wie nennt man ein bild von einer landschaft?', answer: 'landschaftsbild', options: ['landschaftsbild', 'porträt', 'plakat', 'muster'] }
+        ],
+        4: [
+          { text: 'welche drei sind die grundfarben?', answer: 'rot, gelb und blau', options: ['rot, gelb und blau', 'grün, orange und lila', 'schwarz, weiß und grau', 'rosa, braun und gold'] },
+          { text: 'was bedeutet „perspektive“ in einem bild?', answer: 'räumliche tiefe', options: ['räumliche tiefe', 'viele farben', 'schnelle striche', 'ein rahmen'] },
+          { text: 'wie nennt man die fläche, auf der man mit farbe malt?', answer: 'die leinwand', options: ['die leinwand', 'der rahmen', 'der pinsel', 'die palette'] },
+          { text: 'womit mischt man farben?', answer: 'auf der palette', options: ['auf der palette', 'auf dem tisch', 'im glas', 'auf dem boden'] }
+        ]
+      };
+
+      createSubject({
+        overlayId: 'werkenOverlay', openId: 'openWerken', closeId: 'closeWerken',
+        questionId: 'werkenQuestion', answersId: 'werkenAnswers', feedbackId: 'werkenFeedback',
+        bank: werkenBank
+      });
+
+      createSubject({
+        overlayId: 'kunstOverlay', openId: 'openKunst', closeId: 'closeKunst',
+        questionId: 'kunstQuestion', answersId: 'kunstAnswers', feedbackId: 'kunstFeedback',
+        bank: kunstBank
       });
     })();
   </script>
