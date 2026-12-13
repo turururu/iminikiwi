@@ -1282,9 +1282,34 @@
         var level = 1;
         var solved = false;
         var earned = true;
-        var last = -1;
         var story = null;
         var questionIndex = 0;
+        var seenKey = 'iminikiwi-gesehen-' + (config.id || 'fach');
+
+        function naechsteUngeloest(liste) {
+          var daten = {};
+          try {
+            daten = JSON.parse(localStorage.getItem(seenKey)) || {};
+          } catch (e) {
+            daten = {};
+          }
+
+          var gesehen = Array.isArray(daten[level]) ? daten[level] : [];
+          var offen = liste.filter(function (eintrag) {
+            return gesehen.indexOf(eintrag.text) === -1;
+          });
+
+          if (offen.length === 0) {
+            gesehen = [];
+            offen = liste;
+          }
+
+          var gewaehlt = offen[Math.floor(Math.random() * offen.length)];
+          gesehen.push(gewaehlt.text);
+          daten[level] = gesehen;
+          localStorage.setItem(seenKey, JSON.stringify(daten));
+          return gewaehlt;
+        }
 
         function renderQuestion(task, nextLabel, nextAction) {
           solved = false;
@@ -1379,15 +1404,7 @@
 
         function newTask() {
           if (config.stories) {
-            var stories = config.stories[level];
-            var storyIndex = Math.floor(Math.random() * stories.length);
-            if (stories.length > 1) {
-              while (storyIndex === last) {
-                storyIndex = Math.floor(Math.random() * stories.length);
-              }
-            }
-            last = storyIndex;
-            story = stories[storyIndex];
+            story = naechsteUngeloest(config.stories[level]);
             questionIndex = 0;
             storyEl.textContent = story.text;
             storyEl.hidden = false;
@@ -1398,7 +1415,6 @@
           var list = config.own ? eigeneFuer(level) : config.bank[level];
 
           if (list.length === 0) {
-            last = -1;
             questionEl.hidden = false;
             questionEl.textContent = 'noch keine aufgaben für diese klasse. ein erwachsener trägt sie ein.';
             answersEl.innerHTML = '';
@@ -1414,15 +1430,8 @@
             return;
           }
 
-          var index = Math.floor(Math.random() * list.length);
-          if (list.length > 1) {
-            while (index === last) {
-              index = Math.floor(Math.random() * list.length);
-            }
-          }
-          last = index;
           questionEl.hidden = false;
-          renderQuestion(list[index], 'Nächste Aufgabe →', newTask);
+          renderQuestion(naechsteUngeloest(list), 'Nächste Aufgabe →', newTask);
         }
 
         Array.prototype.forEach.call(classButtons, function (button) {
@@ -1579,22 +1588,1815 @@
         ]
       };
 
+      function alleFragen(basis, extra) {
+        var zusammen = {};
+
+        Object.keys(basis).forEach(function (klasse) {
+          zusammen[klasse] = basis[klasse].slice();
+        });
+
+        if (extra) {
+          Object.keys(extra).forEach(function (klasse) {
+            if (!zusammen[klasse]) zusammen[klasse] = [];
+            extra[klasse].forEach(function (eintrag) {
+              var doppelt = zusammen[klasse].some(function (alt) {
+                return alt.text === eintrag.text;
+              });
+              if (!doppelt) zusammen[klasse].push(eintrag);
+            });
+          });
+        }
+
+        return zusammen;
+      }
+
+      var deutschExtra = {
+        "1": [
+          {
+            "text": "welches wort sagt, was du tust?",
+            "answer": "laufen",
+            "options": [
+              "laufen",
+              "hund",
+              "blume",
+              "tisch"
+            ]
+          },
+          {
+            "text": "mit welchem laut beginnt „sonne“?",
+            "answer": "s",
+            "options": [
+              "s",
+              "m",
+              "b",
+              "k"
+            ]
+          },
+          {
+            "text": "mit welchem laut beginnt „ball“?",
+            "answer": "b",
+            "options": [
+              "b",
+              "d",
+              "p",
+              "g"
+            ]
+          },
+          {
+            "text": "welches wort reimt sich auf „tisch“?",
+            "answer": "fisch",
+            "options": [
+              "fisch",
+              "baum",
+              "maus",
+              "stern"
+            ]
+          },
+          {
+            "text": "welches wort reimt sich auf „rose“?",
+            "answer": "hose",
+            "options": [
+              "hose",
+              "tasse",
+              "blume",
+              "wagen"
+            ]
+          },
+          {
+            "text": "wie viele silben hat das wort „blume“?",
+            "answer": "2",
+            "options": [
+              "2",
+              "1",
+              "3",
+              "4"
+            ]
+          },
+          {
+            "text": "wie viele silben hat das wort „sonne“?",
+            "answer": "2",
+            "options": [
+              "2",
+              "1",
+              "3",
+              "4"
+            ]
+          },
+          {
+            "text": "was ist die mehrzahl von „tisch“?",
+            "answer": "tische",
+            "options": [
+              "tische",
+              "tischs",
+              "tischer",
+              "tischen"
+            ]
+          },
+          {
+            "text": "was ist die mehrzahl von „hund“?",
+            "answer": "hunde",
+            "options": [
+              "hunde",
+              "hunds",
+              "hunder",
+              "hunden"
+            ]
+          },
+          {
+            "text": "welches satzzeichen steht am ende einer frage?",
+            "answer": "das fragezeichen",
+            "options": [
+              "das fragezeichen",
+              "der punkt",
+              "das komma",
+              "der strich"
+            ]
+          },
+          {
+            "text": "womit beginnt ein satz?",
+            "answer": "mit einem großbuchstaben",
+            "options": [
+              "mit einem großbuchstaben",
+              "mit einer zahl",
+              "mit einem komma",
+              "mit einem bindestrich"
+            ]
+          },
+          {
+            "text": "welches wort ist aus haus und tür gebaut?",
+            "answer": "haustür",
+            "options": [
+              "haustür",
+              "haustier",
+              "türgriff",
+              "gartentür"
+            ]
+          },
+          {
+            "text": "welches wort ist aus „schnee“ und „mann“ gebaut?",
+            "answer": "schneemann",
+            "options": [
+              "schneemann",
+              "schneeball",
+              "mannschaft",
+              "schnecke"
+            ]
+          }
+        ],
+        "2": [
+          {
+            "text": "welches dieser wörter ist ein ding?",
+            "answer": "fenster",
+            "options": [
+              "fenster",
+              "springen",
+              "schnell",
+              "unter"
+            ]
+          },
+          {
+            "text": "welches wort beschreibt, wie etwas ist?",
+            "answer": "kalt",
+            "options": [
+              "kalt",
+              "rennen",
+              "haus",
+              "unter"
+            ]
+          },
+          {
+            "text": "welches wort sagt, was jemand tut?",
+            "answer": "singen",
+            "options": [
+              "singen",
+              "blume",
+              "warm",
+              "über"
+            ]
+          },
+          {
+            "text": "was ist die mehrzahl von „blatt“?",
+            "answer": "blätter",
+            "options": [
+              "blätter",
+              "blatts",
+              "blattern",
+              "blättern"
+            ]
+          },
+          {
+            "text": "was ist die mehrzahl von „buch“?",
+            "answer": "bücher",
+            "options": [
+              "bücher",
+              "buchs",
+              "buchen",
+              "buche"
+            ]
+          },
+          {
+            "text": "in welchem wort steckt ein ä?",
+            "answer": "bäume",
+            "options": [
+              "bäume",
+              "blume",
+              "sonne",
+              "tisch"
+            ]
+          },
+          {
+            "text": "in welchem wort steckt ein ü?",
+            "answer": "tür",
+            "options": [
+              "tür",
+              "tor",
+              "tier",
+              "tasse"
+            ]
+          },
+          {
+            "text": "welche grundform gehört zu „er läuft“?",
+            "answer": "laufen",
+            "options": [
+              "laufen",
+              "läuft",
+              "lief",
+              "gelaufen"
+            ]
+          },
+          {
+            "text": "in welchem wort stehen zwei n hintereinander?",
+            "answer": "sonne",
+            "options": [
+              "sonne",
+              "blume",
+              "tisch",
+              "haus"
+            ]
+          },
+          {
+            "text": "welches wort kommt im abc zuerst?",
+            "answer": "apfel",
+            "options": [
+              "apfel",
+              "blume",
+              "tisch",
+              "zebra"
+            ]
+          },
+          {
+            "text": "welches wort kommt im abc nach „maus“?",
+            "answer": "sonne",
+            "options": [
+              "sonne",
+              "hund",
+              "blume",
+              "apfel"
+            ]
+          },
+          {
+            "text": "wie viele silben hat das wort „fenster“?",
+            "answer": "2",
+            "options": [
+              "2",
+              "1",
+              "3",
+              "4"
+            ]
+          },
+          {
+            "text": "welches wort reimt sich auf „katze“?",
+            "answer": "tatze",
+            "options": [
+              "tatze",
+              "tasse",
+              "tante",
+              "turm"
+            ]
+          }
+        ],
+        "3": [
+          {
+            "text": "welches satzzeichen steht am ende eines ausrufs?",
+            "answer": "das ausrufezeichen",
+            "options": [
+              "das ausrufezeichen",
+              "das fragezeichen",
+              "der punkt",
+              "das komma"
+            ]
+          },
+          {
+            "text": "womit beginnt die wörtliche rede?",
+            "answer": "mit einem anführungszeichen",
+            "options": [
+              "mit einem anführungszeichen",
+              "mit einem komma",
+              "mit einem punkt",
+              "mit einer klammer"
+            ]
+          },
+          {
+            "text": "in welcher zeit steht „ich lese“?",
+            "answer": "präsens",
+            "options": [
+              "präsens",
+              "präteritum",
+              "perfekt",
+              "futur"
+            ]
+          },
+          {
+            "text": "in welcher zeit steht „ich las“?",
+            "answer": "präteritum",
+            "options": [
+              "präteritum",
+              "präsens",
+              "perfekt",
+              "futur"
+            ]
+          },
+          {
+            "text": "was ist die vergleichsform von „schnell“?",
+            "answer": "schneller",
+            "options": [
+              "schneller",
+              "schnellste",
+              "am schnellsten",
+              "schnelle"
+            ]
+          },
+          {
+            "text": "was ist die höchste steigerung von „groß“?",
+            "answer": "am größten",
+            "options": [
+              "am größten",
+              "größer",
+              "groß",
+              "größer als"
+            ]
+          },
+          {
+            "text": "welches wort gehört zur wortfamilie von „malen“?",
+            "answer": "maler",
+            "options": [
+              "maler",
+              "fahrer",
+              "leser",
+              "sänger"
+            ]
+          },
+          {
+            "text": "in welchem wort steckt ein ie?",
+            "answer": "spiel",
+            "options": [
+              "spiel",
+              "spule",
+              "spalt",
+              "spur"
+            ]
+          },
+          {
+            "text": "in welchem wort steckt ein stummes h?",
+            "answer": "zahl",
+            "options": [
+              "zahl",
+              "haus",
+              "hand",
+              "hof"
+            ]
+          },
+          {
+            "text": "welche wörter schreibt man groß?",
+            "answer": "nomen",
+            "options": [
+              "nomen",
+              "verben",
+              "adjektive",
+              "artikel"
+            ]
+          },
+          {
+            "text": "welches wort sagt, wie etwas klingt?",
+            "answer": "laut",
+            "options": [
+              "laut",
+              "hören",
+              "ohr",
+              "lied"
+            ]
+          },
+          {
+            "text": "welches wort ist ein tunwort?",
+            "answer": "kochen",
+            "options": [
+              "kochen",
+              "löffel",
+              "heiß",
+              "küche"
+            ]
+          },
+          {
+            "text": "wie viele silben hat das wort „schmetterling“?",
+            "answer": "3",
+            "options": [
+              "3",
+              "2",
+              "4",
+              "5"
+            ]
+          }
+        ],
+        "4": [
+          {
+            "text": "in welchem fall steht „der hund“?",
+            "answer": "nominativ",
+            "options": [
+              "nominativ",
+              "genitiv",
+              "dativ",
+              "akkusativ"
+            ]
+          },
+          {
+            "text": "in welchem fall steht „des hundes“?",
+            "answer": "genitiv",
+            "options": [
+              "genitiv",
+              "nominativ",
+              "dativ",
+              "akkusativ"
+            ]
+          },
+          {
+            "text": "in welchem fall steht „den hund“?",
+            "answer": "akkusativ",
+            "options": [
+              "akkusativ",
+              "nominativ",
+              "genitiv",
+              "dativ"
+            ]
+          },
+          {
+            "text": "in welcher zeit steht „ich habe gelesen“?",
+            "answer": "perfekt",
+            "options": [
+              "perfekt",
+              "präsens",
+              "präteritum",
+              "futur"
+            ]
+          },
+          {
+            "text": "was ist das subjekt in „der hund bellt“?",
+            "answer": "der hund",
+            "options": [
+              "der hund",
+              "bellt",
+              "der",
+              "hund bellt"
+            ]
+          },
+          {
+            "text": "was ist das prädikat in „das kind lacht“?",
+            "answer": "lacht",
+            "options": [
+              "lacht",
+              "das kind",
+              "kind",
+              "das"
+            ]
+          },
+          {
+            "text": "wo steht bei einer aufzählung ein komma?",
+            "answer": "zwischen den wörtern",
+            "options": [
+              "zwischen den wörtern",
+              "am satzende",
+              "vor dem ersten wort",
+              "nach dem punkt"
+            ]
+          },
+          {
+            "text": "was ist die höchste steigerung von „gut“?",
+            "answer": "am besten",
+            "options": [
+              "am besten",
+              "besser",
+              "gut",
+              "gutes"
+            ]
+          },
+          {
+            "text": "wie trennt man „fenster“ richtig?",
+            "answer": "fens-ter",
+            "options": [
+              "fens-ter",
+              "fe-nster",
+              "fen-ster",
+              "f-enster"
+            ]
+          },
+          {
+            "text": "wie trennt man „blume“ richtig?",
+            "answer": "blu-me",
+            "options": [
+              "blu-me",
+              "bl-ume",
+              "blum-e",
+              "b-lume"
+            ]
+          },
+          {
+            "text": "welches wort schreibt man mit doppeltem s?",
+            "answer": "fluss",
+            "options": [
+              "fluss",
+              "fus",
+              "fluß",
+              "flus"
+            ]
+          },
+          {
+            "text": "welches wort ist richtig geschrieben?",
+            "answer": "fahrrad",
+            "options": [
+              "fahrrad",
+              "farrad",
+              "fahratt",
+              "farratt"
+            ]
+          },
+          {
+            "text": "welche wörter sind nomen?",
+            "answer": "haus und garten",
+            "options": [
+              "haus und garten",
+              "laufen und springen",
+              "rot und blau",
+              "unter und über"
+            ]
+          }
+        ]
+      }; /* DEUTSCH-EXTRA */
+      var englischExtra = {
+        "1": [
+          {
+            "text": "what is „zwei“ in english?",
+            "answer": "two",
+            "options": [
+              "two",
+              "ten",
+              "three",
+              "one"
+            ]
+          },
+          {
+            "text": "what is „katze“ in english?",
+            "answer": "cat",
+            "options": [
+              "cat",
+              "dog",
+              "mouse",
+              "bird"
+            ]
+          },
+          {
+            "text": "what is „hund“ in english?",
+            "answer": "dog",
+            "options": [
+              "dog",
+              "cat",
+              "cow",
+              "horse"
+            ]
+          },
+          {
+            "text": "what is „rot“ in english?",
+            "answer": "red",
+            "options": [
+              "red",
+              "blue",
+              "green",
+              "yellow"
+            ]
+          },
+          {
+            "text": "what is „grün“ in english?",
+            "answer": "green",
+            "options": [
+              "green",
+              "red",
+              "black",
+              "white"
+            ]
+          },
+          {
+            "text": "what is „mama“ in english?",
+            "answer": "mum",
+            "options": [
+              "mum",
+              "dad",
+              "sister",
+              "brother"
+            ]
+          },
+          {
+            "text": "what is „papa“ in english?",
+            "answer": "dad",
+            "options": [
+              "dad",
+              "mum",
+              "uncle",
+              "brother"
+            ]
+          },
+          {
+            "text": "what is „hallo“ in english?",
+            "answer": "hello",
+            "options": [
+              "hello",
+              "bye",
+              "please",
+              "thanks"
+            ]
+          },
+          {
+            "text": "what is „danke“ in english?",
+            "answer": "thank you",
+            "options": [
+              "thank you",
+              "hello",
+              "please",
+              "sorry"
+            ]
+          },
+          {
+            "text": "what is „bitte“ in english?",
+            "answer": "please",
+            "options": [
+              "please",
+              "thanks",
+              "hello",
+              "yes"
+            ]
+          },
+          {
+            "text": "what is „vogel“ in english?",
+            "answer": "bird",
+            "options": [
+              "bird",
+              "fish",
+              "cat",
+              "dog"
+            ]
+          },
+          {
+            "text": "what is „fisch“ in english?",
+            "answer": "fish",
+            "options": [
+              "fish",
+              "bird",
+              "horse",
+              "cow"
+            ]
+          },
+          {
+            "text": "what is „gelb“ in english?",
+            "answer": "yellow",
+            "options": [
+              "yellow",
+              "green",
+              "blue",
+              "red"
+            ]
+          }
+        ],
+        "2": [
+          {
+            "text": "what is „tisch“ in english?",
+            "answer": "table",
+            "options": [
+              "table",
+              "chair",
+              "door",
+              "window"
+            ]
+          },
+          {
+            "text": "what is „stuhl“ in english?",
+            "answer": "chair",
+            "options": [
+              "chair",
+              "table",
+              "bed",
+              "desk"
+            ]
+          },
+          {
+            "text": "what is „wasser“ in english?",
+            "answer": "water",
+            "options": [
+              "water",
+              "milk",
+              "juice",
+              "tea"
+            ]
+          },
+          {
+            "text": "what is „brot“ in english?",
+            "answer": "bread",
+            "options": [
+              "bread",
+              "milk",
+              "apple",
+              "egg"
+            ]
+          },
+          {
+            "text": "what is „milch“ in english?",
+            "answer": "milk",
+            "options": [
+              "milk",
+              "water",
+              "juice",
+              "bread"
+            ]
+          },
+          {
+            "text": "what is „hand“ in english?",
+            "answer": "hand",
+            "options": [
+              "hand",
+              "foot",
+              "head",
+              "arm"
+            ]
+          },
+          {
+            "text": "what is „kopf“ in english?",
+            "answer": "head",
+            "options": [
+              "head",
+              "hand",
+              "leg",
+              "nose"
+            ]
+          },
+          {
+            "text": "what is „schuh“ in english?",
+            "answer": "shoe",
+            "options": [
+              "shoe",
+              "hat",
+              "shirt",
+              "sock"
+            ]
+          },
+          {
+            "text": "what is „jacke“ in english?",
+            "answer": "jacket",
+            "options": [
+              "jacket",
+              "shoe",
+              "hat",
+              "dress"
+            ]
+          },
+          {
+            "text": "what is „dienstag“ in english?",
+            "answer": "tuesday",
+            "options": [
+              "tuesday",
+              "monday",
+              "friday",
+              "sunday"
+            ]
+          },
+          {
+            "text": "what is „sonntag“ in english?",
+            "answer": "sunday",
+            "options": [
+              "sunday",
+              "saturday",
+              "monday",
+              "tuesday"
+            ]
+          },
+          {
+            "text": "what is „zwölf“ in english?",
+            "answer": "twelve",
+            "options": [
+              "twelve",
+              "twenty",
+              "two",
+              "ten"
+            ]
+          },
+          {
+            "text": "what is „zwanzig“ in english?",
+            "answer": "twenty",
+            "options": [
+              "twenty",
+              "twelve",
+              "two",
+              "ten"
+            ]
+          }
+        ],
+        "3": [
+          {
+            "text": "what is „rennen“ in english?",
+            "answer": "run",
+            "options": [
+              "run",
+              "jump",
+              "swim",
+              "walk"
+            ]
+          },
+          {
+            "text": "what is „schwimmen“ in english?",
+            "answer": "swim",
+            "options": [
+              "swim",
+              "run",
+              "sing",
+              "read"
+            ]
+          },
+          {
+            "text": "what is „lesen“ in english?",
+            "answer": "read",
+            "options": [
+              "read",
+              "write",
+              "sing",
+              "swim"
+            ]
+          },
+          {
+            "text": "what is „januar“ in english?",
+            "answer": "january",
+            "options": [
+              "january",
+              "june",
+              "july",
+              "march"
+            ]
+          },
+          {
+            "text": "what is „juli“ in english?",
+            "answer": "july",
+            "options": [
+              "july",
+              "june",
+              "january",
+              "april"
+            ]
+          },
+          {
+            "text": "what is „regen“ in english?",
+            "answer": "rain",
+            "options": [
+              "rain",
+              "snow",
+              "sun",
+              "wind"
+            ]
+          },
+          {
+            "text": "what is „schnee“ in english?",
+            "answer": "snow",
+            "options": [
+              "snow",
+              "rain",
+              "wind",
+              "sun"
+            ]
+          },
+          {
+            "text": "what is „küche“ in english?",
+            "answer": "kitchen",
+            "options": [
+              "kitchen",
+              "bedroom",
+              "garden",
+              "bathroom"
+            ]
+          },
+          {
+            "text": "what is „fenster“ in english?",
+            "answer": "window",
+            "options": [
+              "window",
+              "door",
+              "wall",
+              "floor"
+            ]
+          },
+          {
+            "text": "they ___ at school.",
+            "answer": "are",
+            "options": [
+              "are",
+              "is",
+              "am",
+              "be"
+            ]
+          },
+          {
+            "text": "___ is your name?",
+            "answer": "what",
+            "options": [
+              "what",
+              "where",
+              "who",
+              "when"
+            ]
+          },
+          {
+            "text": "___ do you live?",
+            "answer": "where",
+            "options": [
+              "where",
+              "what",
+              "who",
+              "why"
+            ]
+          },
+          {
+            "text": "he ___ my brother.",
+            "answer": "is",
+            "options": [
+              "is",
+              "am",
+              "are",
+              "be"
+            ]
+          }
+        ],
+        "4": [
+          {
+            "text": "last week she ___ tennis.",
+            "answer": "played",
+            "options": [
+              "played",
+              "play",
+              "plays",
+              "playing"
+            ]
+          },
+          {
+            "text": "i ___ my homework yesterday.",
+            "answer": "did",
+            "options": [
+              "did",
+              "do",
+              "does",
+              "doing"
+            ]
+          },
+          {
+            "text": "___ you like apples?",
+            "answer": "do",
+            "options": [
+              "do",
+              "does",
+              "is",
+              "are"
+            ]
+          },
+          {
+            "text": "___ she like milk?",
+            "answer": "does",
+            "options": [
+              "does",
+              "do",
+              "is",
+              "are"
+            ]
+          },
+          {
+            "text": "the cat is ___ the table. (unter dem tisch)",
+            "answer": "under",
+            "options": [
+              "under",
+              "on",
+              "in",
+              "at"
+            ]
+          },
+          {
+            "text": "the book is ___ the bag. (in der tasche)",
+            "answer": "in",
+            "options": [
+              "in",
+              "on",
+              "under",
+              "at"
+            ]
+          },
+          {
+            "text": "the cup is ___ the table.",
+            "answer": "on",
+            "options": [
+              "on",
+              "in",
+              "under",
+              "at"
+            ]
+          },
+          {
+            "text": "the plural of „child“ is ___.",
+            "answer": "children",
+            "options": [
+              "children",
+              "childs",
+              "childes",
+              "child"
+            ]
+          },
+          {
+            "text": "the plural of „mouse“ is ___.",
+            "answer": "mice",
+            "options": [
+              "mice",
+              "mouses",
+              "mices",
+              "mouse"
+            ]
+          },
+          {
+            "text": "the plural of „foot“ is ___.",
+            "answer": "feet",
+            "options": [
+              "feet",
+              "foots",
+              "footes",
+              "foot"
+            ]
+          },
+          {
+            "text": "what is „gestern“ in english?",
+            "answer": "yesterday",
+            "options": [
+              "yesterday",
+              "today",
+              "tomorrow",
+              "now"
+            ]
+          },
+          {
+            "text": "what is „morgen“ (der nächste tag) in english?",
+            "answer": "tomorrow",
+            "options": [
+              "tomorrow",
+              "yesterday",
+              "today",
+              "tonight"
+            ]
+          },
+          {
+            "text": "he ___ to the park yesterday.",
+            "answer": "went",
+            "options": [
+              "went",
+              "go",
+              "goes",
+              "going"
+            ]
+          }
+        ]
+      }; /* ENGLISCH-EXTRA */
+      var lesenExtra = {
+        "1": [
+          {
+            "text": "mila hat einen hund. er heißt bello und ist braun.",
+            "questions": [
+              {
+                "text": "wie heißt der hund?",
+                "answer": "bello",
+                "options": [
+                  "bello",
+                  "mila",
+                  "bruno",
+                  "max"
+                ]
+              },
+              {
+                "text": "welche farbe hat bello?",
+                "answer": "braun",
+                "options": [
+                  "braun",
+                  "schwarz",
+                  "weiß",
+                  "grau"
+                ]
+              },
+              {
+                "text": "wer hat einen hund?",
+                "answer": "mila",
+                "options": [
+                  "mila",
+                  "bello",
+                  "mama",
+                  "paul"
+                ]
+              }
+            ]
+          },
+          {
+            "text": "tom geht in die schule. er hat eine rote tasche.",
+            "questions": [
+              {
+                "text": "wohin geht tom?",
+                "answer": "in die schule",
+                "options": [
+                  "in die schule",
+                  "in den garten",
+                  "zum sport",
+                  "zum bäcker"
+                ]
+              },
+              {
+                "text": "welche farbe hat die tasche?",
+                "answer": "rot",
+                "options": [
+                  "rot",
+                  "blau",
+                  "grün",
+                  "gelb"
+                ]
+              },
+              {
+                "text": "wer geht in die schule?",
+                "answer": "tom",
+                "options": [
+                  "tom",
+                  "mila",
+                  "papa",
+                  "leo"
+                ]
+              }
+            ]
+          },
+          {
+            "text": "es regnet. lena nimmt ihren regenschirm mit.",
+            "questions": [
+              {
+                "text": "was macht das wetter?",
+                "answer": "es regnet",
+                "options": [
+                  "es regnet",
+                  "es schneit",
+                  "die sonne scheint",
+                  "es ist windig"
+                ]
+              },
+              {
+                "text": "was nimmt lena mit?",
+                "answer": "den regenschirm",
+                "options": [
+                  "den regenschirm",
+                  "den ball",
+                  "die tasche",
+                  "das buch"
+                ]
+              },
+              {
+                "text": "wer nimmt den regenschirm?",
+                "answer": "lena",
+                "options": [
+                  "lena",
+                  "tom",
+                  "mama",
+                  "paul"
+                ]
+              }
+            ]
+          },
+          {
+            "text": "im winter ist es kalt. die kinder bauen einen schneemann.",
+            "questions": [
+              {
+                "text": "wann ist es kalt?",
+                "answer": "im winter",
+                "options": [
+                  "im winter",
+                  "im sommer",
+                  "im frühling",
+                  "im herbst"
+                ]
+              },
+              {
+                "text": "was bauen die kinder?",
+                "answer": "einen schneemann",
+                "options": [
+                  "einen schneemann",
+                  "ein haus",
+                  "ein boot",
+                  "einen turm"
+                ]
+              },
+              {
+                "text": "wie ist es im winter?",
+                "answer": "kalt",
+                "options": [
+                  "kalt",
+                  "warm",
+                  "heiß",
+                  "trocken"
+                ]
+              }
+            ]
+          },
+          {
+            "text": "papa backt einen kuchen. er riecht nach apfel.",
+            "questions": [
+              {
+                "text": "wer backt einen kuchen?",
+                "answer": "papa",
+                "options": [
+                  "papa",
+                  "mama",
+                  "oma",
+                  "tom"
+                ]
+              },
+              {
+                "text": "wonach riecht der kuchen?",
+                "answer": "nach apfel",
+                "options": [
+                  "nach apfel",
+                  "nach banane",
+                  "nach schokolade",
+                  "nach zucker"
+                ]
+              },
+              {
+                "text": "was backt papa?",
+                "answer": "einen kuchen",
+                "options": [
+                  "einen kuchen",
+                  "brot",
+                  "kekse",
+                  "suppe"
+                ]
+              }
+            ]
+          }
+        ],
+        "2": [
+          {
+            "text": "ben und sein freund spielen im garten fußball. der ball fliegt über den zaun. ein nachbar bringt ihn zurück.",
+            "questions": [
+              {
+                "text": "was spielen ben und sein freund?",
+                "answer": "fußball",
+                "options": [
+                  "fußball",
+                  "tennis",
+                  "karten",
+                  "fangen"
+                ]
+              },
+              {
+                "text": "wohin fliegt der ball?",
+                "answer": "über den zaun",
+                "options": [
+                  "über den zaun",
+                  "ins haus",
+                  "in den teich",
+                  "auf das dach"
+                ]
+              },
+              {
+                "text": "wer bringt den ball zurück?",
+                "answer": "ein nachbar",
+                "options": [
+                  "ein nachbar",
+                  "ben",
+                  "der freund",
+                  "der lehrer"
+                ]
+              }
+            ]
+          },
+          {
+            "text": "anna hat geburtstag. sie wird acht jahre alt. ihre oma schenkt ihr ein buch über pferde.",
+            "questions": [
+              {
+                "text": "wie alt wird anna?",
+                "answer": "acht",
+                "options": [
+                  "acht",
+                  "sieben",
+                  "neun",
+                  "zehn"
+                ]
+              },
+              {
+                "text": "was schenkt die oma?",
+                "answer": "ein buch über pferde",
+                "options": [
+                  "ein buch über pferde",
+                  "einen ball",
+                  "ein fahrrad",
+                  "eine puppe"
+                ]
+              },
+              {
+                "text": "wer hat geburtstag?",
+                "answer": "anna",
+                "options": [
+                  "anna",
+                  "oma",
+                  "ben",
+                  "lena"
+                ]
+              }
+            ]
+          },
+          {
+            "text": "am montag geht die klasse in den zoo. die kinder sehen elefanten und affen. am ende kaufen sie ein eis.",
+            "questions": [
+              {
+                "text": "wohin geht die klasse?",
+                "answer": "in den zoo",
+                "options": [
+                  "in den zoo",
+                  "ins museum",
+                  "in den wald",
+                  "ins schwimmbad"
+                ]
+              },
+              {
+                "text": "welche tiere sehen die kinder?",
+                "answer": "elefanten und affen",
+                "options": [
+                  "elefanten und affen",
+                  "löwen und tiger",
+                  "pferde und kühe",
+                  "vögel und fische"
+                ]
+              },
+              {
+                "text": "was kaufen sie am ende?",
+                "answer": "ein eis",
+                "options": [
+                  "ein eis",
+                  "ein buch",
+                  "einen ball",
+                  "eine karte"
+                ]
+              }
+            ]
+          },
+          {
+            "text": "es ist herbst. die blätter werden rot und gelb. luis sammelt sie in einen korb.",
+            "questions": [
+              {
+                "text": "welche jahreszeit ist es?",
+                "answer": "herbst",
+                "options": [
+                  "herbst",
+                  "sommer",
+                  "winter",
+                  "frühling"
+                ]
+              },
+              {
+                "text": "welche farbe bekommen die blätter?",
+                "answer": "rot und gelb",
+                "options": [
+                  "rot und gelb",
+                  "blau und grün",
+                  "braun und grau",
+                  "rosa und lila"
+                ]
+              },
+              {
+                "text": "was macht luis?",
+                "answer": "er sammelt blätter",
+                "options": [
+                  "er sammelt blätter",
+                  "er malt ein bild",
+                  "er spielt fußball",
+                  "er liest ein buch"
+                ]
+              }
+            ]
+          },
+          {
+            "text": "mia hat angst vor dem gewitter. ihre mutter zählt mit ihr bis zehn. dann ist das gewitter vorbei.",
+            "questions": [
+              {
+                "text": "wovor hat mia angst?",
+                "answer": "vor dem gewitter",
+                "options": [
+                  "vor dem gewitter",
+                  "vor hunden",
+                  "vor der schule",
+                  "vor dem dunkeln"
+                ]
+              },
+              {
+                "text": "bis wohin zählt die mutter mit mia?",
+                "answer": "bis zehn",
+                "options": [
+                  "bis zehn",
+                  "bis fünf",
+                  "bis hundert",
+                  "bis drei"
+                ]
+              },
+              {
+                "text": "wer zählt mit mia?",
+                "answer": "ihre mutter",
+                "options": [
+                  "ihre mutter",
+                  "ihr bruder",
+                  "ihr vater",
+                  "ihre oma"
+                ]
+              }
+            ]
+          }
+        ],
+        "3": [
+          {
+            "text": "im ferienlager gibt es ein lagerfeuer. alle kinder sitzen im kreis und singen. ein junge hat seine lampe vergessen. der leiter holt sie aus dem zelt.",
+            "questions": [
+              {
+                "text": "was gibt es im ferienlager?",
+                "answer": "ein lagerfeuer",
+                "options": [
+                  "ein lagerfeuer",
+                  "ein kino",
+                  "ein konzert",
+                  "ein schiff"
+                ]
+              },
+              {
+                "text": "wie sitzen die kinder?",
+                "answer": "im kreis",
+                "options": [
+                  "im kreis",
+                  "im zelt",
+                  "am see",
+                  "auf der wiese"
+                ]
+              },
+              {
+                "text": "was hat der junge vergessen?",
+                "answer": "seine lampe",
+                "options": [
+                  "seine lampe",
+                  "seinen rucksack",
+                  "seine schuhe",
+                  "seinen hut"
+                ]
+              }
+            ]
+          },
+          {
+            "text": "mara will ein bild malen. sie mischt blau und gelb. die farbe wird grün. stolz hängt sie das bild an die wand.",
+            "questions": [
+              {
+                "text": "welche farbe entsteht aus blau und gelb?",
+                "answer": "grün",
+                "options": [
+                  "grün",
+                  "orange",
+                  "lila",
+                  "braun"
+                ]
+              },
+              {
+                "text": "was will mara machen?",
+                "answer": "ein bild malen",
+                "options": [
+                  "ein bild malen",
+                  "ein lied singen",
+                  "einen kuchen backen",
+                  "ein buch lesen"
+                ]
+              },
+              {
+                "text": "wohin hängt mara das bild?",
+                "answer": "an die wand",
+                "options": [
+                  "an die wand",
+                  "an das fenster",
+                  "in den schrank",
+                  "an die tür"
+                ]
+              }
+            ]
+          },
+          {
+            "text": "die klasse pflanzt kresse in kleine töpfe. jeden tag bekommt die kresse wasser. nach einer woche ist sie schon grün. die kinder freuen sich.",
+            "questions": [
+              {
+                "text": "was pflanzt die klasse?",
+                "answer": "kresse",
+                "options": [
+                  "kresse",
+                  "bäume",
+                  "kartoffeln",
+                  "äpfel"
+                ]
+              },
+              {
+                "text": "was bekommt die kresse jeden tag?",
+                "answer": "wasser",
+                "options": [
+                  "wasser",
+                  "milch",
+                  "saft",
+                  "salz"
+                ]
+              },
+              {
+                "text": "wie lange dauert es, bis die kresse grün ist?",
+                "answer": "eine woche",
+                "options": [
+                  "eine woche",
+                  "einen tag",
+                  "einen monat",
+                  "ein jahr"
+                ]
+              }
+            ]
+          },
+          {
+            "text": "nach der schule hilft jonas seiner oma im garten. er gießt die blumen und harkt das laub. dann gibt es limonade. jonas ist zufrieden.",
+            "questions": [
+              {
+                "text": "wem hilft jonas?",
+                "answer": "seiner oma",
+                "options": [
+                  "seiner oma",
+                  "seinem opa",
+                  "seiner nachbarin",
+                  "seiner schwester"
+                ]
+              },
+              {
+                "text": "was macht jonas mit den blumen?",
+                "answer": "er gießt die blumen",
+                "options": [
+                  "er gießt die blumen",
+                  "er pflückt sie",
+                  "er verkauft sie",
+                  "er schneidet sie ab"
+                ]
+              },
+              {
+                "text": "was gibt es danach?",
+                "answer": "limonade",
+                "options": [
+                  "limonade",
+                  "kuchen",
+                  "tee",
+                  "eis"
+                ]
+              }
+            ]
+          },
+          {
+            "text": "eines morgens liegt schnee auf der straße. paul zieht warme stiefel an. er hilft dem nachbarn beim schippen. der nachbar schenkt ihm eine tafel schokolade.",
+            "questions": [
+              {
+                "text": "was liegt auf der straße?",
+                "answer": "schnee",
+                "options": [
+                  "schnee",
+                  "laub",
+                  "sand",
+                  "wasser"
+                ]
+              },
+              {
+                "text": "was zieht paul an?",
+                "answer": "warme stiefel",
+                "options": [
+                  "warme stiefel",
+                  "seine turnschuhe",
+                  "seine sandalen",
+                  "seine regenjacke"
+                ]
+              },
+              {
+                "text": "was schenkt der nachbar?",
+                "answer": "eine tafel schokolade",
+                "options": [
+                  "eine tafel schokolade",
+                  "einen schlitten",
+                  "geld",
+                  "einen besen"
+                ]
+              }
+            ]
+          }
+        ],
+        "4": [
+          {
+            "text": "nora findet in der garage ein altes fahrrad. der reifen ist platt. ihr vater zeigt ihr, wie man ihn flickt. am nachmittag fahren sie zusammen zum see. nora ist stolz auf sich.",
+            "questions": [
+              {
+                "text": "was findet nora?",
+                "answer": "ein altes fahrrad",
+                "options": [
+                  "ein altes fahrrad",
+                  "einen roller",
+                  "ein skateboard",
+                  "einen ball"
+                ]
+              },
+              {
+                "text": "was ist an dem fahrrad kaputt?",
+                "answer": "der reifen",
+                "options": [
+                  "der reifen",
+                  "die klingel",
+                  "die kette",
+                  "das licht"
+                ]
+              },
+              {
+                "text": "wohin fahren sie am nachmittag?",
+                "answer": "zum see",
+                "options": [
+                  "zum see",
+                  "in den wald",
+                  "in den park",
+                  "in die stadt"
+                ]
+              }
+            ]
+          },
+          {
+            "text": "in der klasse fehlt ein stuhl. die kinder überlegen, wie sie das problem lösen. lisa holt einen stuhl aus dem lehrerzimmer. am ende sagt die lehrerin danke und alle lachen. so ist die klasse wieder vollständig.",
+            "questions": [
+              {
+                "text": "was fehlt in der klasse?",
+                "answer": "ein stuhl",
+                "options": [
+                  "ein stuhl",
+                  "ein tisch",
+                  "ein buch",
+                  "eine lampe"
+                ]
+              },
+              {
+                "text": "wer holt einen stuhl?",
+                "answer": "lisa",
+                "options": [
+                  "lisa",
+                  "die lehrerin",
+                  "nora",
+                  "tom"
+                ]
+              },
+              {
+                "text": "was sagt die lehrerin am ende?",
+                "answer": "danke",
+                "options": [
+                  "danke",
+                  "auf wiedersehen",
+                  "guten morgen",
+                  "bitte nicht"
+                ]
+              }
+            ]
+          },
+          {
+            "text": "ben will ein vogelfutterhäuschen bauen. er sägt bretter und nagelt sie zusammen. ein loch lässt die vögel hinein. im winter kommen viele meisen. ben schaut gern zu.",
+            "questions": [
+              {
+                "text": "was will ben bauen?",
+                "answer": "ein vogelfutterhäuschen",
+                "options": [
+                  "ein vogelfutterhäuschen",
+                  "ein nest",
+                  "einen zaun",
+                  "eine bank"
+                ]
+              },
+              {
+                "text": "was sägt ben?",
+                "answer": "bretter",
+                "options": [
+                  "bretter",
+                  "äste",
+                  "steine",
+                  "rohre"
+                ]
+              },
+              {
+                "text": "welche vögel kommen im winter?",
+                "answer": "meisen",
+                "options": [
+                  "meisen",
+                  "adler",
+                  "papageien",
+                  "pinguine"
+                ]
+              }
+            ]
+          },
+          {
+            "text": "am see liegt eine dose im gras. die familie sammelt müll ein. nach einer stunde ist die wiese sauber. ein aufseher lobt sie. sie kommen nächste woche wieder.",
+            "questions": [
+              {
+                "text": "was liegt im gras?",
+                "answer": "eine dose",
+                "options": [
+                  "eine dose",
+                  "ein ball",
+                  "ein schuh",
+                  "ein handy"
+                ]
+              },
+              {
+                "text": "was macht die familie?",
+                "answer": "sie sammelt müll ein",
+                "options": [
+                  "sie sammelt müll ein",
+                  "sie angelt",
+                  "sie schwimmt",
+                  "sie macht ein feuer"
+                ]
+              },
+              {
+                "text": "was macht der aufseher?",
+                "answer": "er lobt die familie",
+                "options": [
+                  "er lobt die familie",
+                  "er schimpft",
+                  "er ruft die polizei",
+                  "er geht schlafen"
+                ]
+              }
+            ]
+          },
+          {
+            "text": "der schulhof hat einen neuen garten. die vierte klasse pflanzt kräuter. andere kinder gießen jeden morgen. die familie von tom baut bänke aus holz. im sommer riecht der hof nach minze.",
+            "questions": [
+              {
+                "text": "was pflanzt die vierte klasse?",
+                "answer": "kräuter",
+                "options": [
+                  "kräuter",
+                  "bäume",
+                  "kartoffeln",
+                  "gräser"
+                ]
+              },
+              {
+                "text": "woraus baut toms familie die bänke?",
+                "answer": "aus holz",
+                "options": [
+                  "aus holz",
+                  "aus stein",
+                  "aus metall",
+                  "aus plastik"
+                ]
+              },
+              {
+                "text": "wonach riecht der hof im sommer?",
+                "answer": "nach minze",
+                "options": [
+                  "nach minze",
+                  "nach honig",
+                  "nach erdbeeren",
+                  "nach regen"
+                ]
+              }
+            ]
+          }
+        ]
+      }; /* LESEN-EXTRA */
+
       createSubject({
         overlayId: 'deutschOverlay', openId: 'openDeutsch', closeId: 'closeDeutsch',
         questionId: 'deutschQuestion', answersId: 'deutschAnswers', feedbackId: 'deutschFeedback',
-        bank: deutschBank
+        bank: alleFragen(deutschBank, deutschExtra), id: 'deutsch'
       });
 
       createSubject({
         overlayId: 'lesenOverlay', openId: 'openLesen', closeId: 'closeLesen',
         questionId: 'lesenQuestion', answersId: 'lesenAnswers', feedbackId: 'lesenFeedback',
-        stories: lesenStories, storyId: 'lesenStory'
+        stories: alleFragen(lesenStories, lesenExtra), storyId: 'lesenStory', id: 'lesen'
       });
 
       createSubject({
         overlayId: 'englischOverlay', openId: 'openEnglisch', closeId: 'closeEnglisch',
         questionId: 'englischQuestion', answersId: 'englischAnswers', feedbackId: 'englischFeedback',
-        bank: englischBank
+        bank: alleFragen(englischBank, englischExtra), id: 'englisch'
       });
 
       /* Werken: puzzle */
@@ -2728,7 +4530,7 @@
       createSubject({
         overlayId: 'eigeneOverlay', openId: 'openEigene', closeId: 'closeEigene',
         questionId: 'eigeneQuestion', answersId: 'eigeneAnswers', feedbackId: 'eigeneFeedback',
-        own: true
+        own: true, id: 'eigene'
       });
 
       elternOpen.addEventListener('click', elternOeffnen);
