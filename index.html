@@ -198,6 +198,116 @@
       color: #1e40af;
     }
 
+    .math {
+      margin-top: 48px;
+      background: #fff;
+      border: 3px solid var(--grass);
+      border-radius: 28px;
+      padding: 28px 24px;
+      box-shadow: 0 6px 0 var(--grass);
+    }
+
+    .math-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .math h2 {
+      font-size: 1.6rem;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .score {
+      background: #fff1f7;
+      border: 2px solid #fbcfe8;
+      border-radius: 999px;
+      padding: 6px 16px;
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: #be185d;
+      white-space: nowrap;
+    }
+
+    .hint {
+      margin: 8px 0 20px;
+      color: #475569;
+    }
+
+    .question {
+      font-size: clamp(2rem, 6vw, 2.8rem);
+      font-weight: 800;
+      text-align: center;
+      margin: 8px 0 20px;
+    }
+
+    .answers {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+      gap: 12px;
+    }
+
+    .answer {
+      font-family: inherit;
+      font-size: 1.5rem;
+      font-weight: 800;
+      padding: 16px 8px;
+      border-radius: 18px;
+      border: 3px solid #cbd5e1;
+      background: #f8fafc;
+      color: var(--ink);
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .answer:hover:not(:disabled) {
+      transform: translateY(-2px);
+      background: #f1f5f9;
+    }
+
+    .answer:disabled {
+      cursor: default;
+      opacity: 0.55;
+    }
+
+    .answer.right {
+      background: #dcfce7;
+      border-color: var(--grass);
+      opacity: 1;
+    }
+
+    .answer.wrong {
+      background: #ffe4e6;
+      border-color: var(--coral);
+      opacity: 1;
+    }
+
+    .next {
+      grid-column: 1 / -1;
+      font-family: inherit;
+      font-size: 1.1rem;
+      font-weight: 800;
+      padding: 14px;
+      border-radius: 18px;
+      border: 3px solid var(--sun);
+      background: #fef9c3;
+      color: #713f12;
+      cursor: pointer;
+    }
+
+    .feedback {
+      min-height: 1.6em;
+      margin: 16px 0 0;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .feedback.ok { color: #047857; }
+    .feedback.no { color: #be123c; }
+
     .note {
       margin-top: 32px;
       background: #fff8e1;
@@ -271,6 +381,17 @@
       </article>
     </section>
 
+    <section class="math" aria-label="Mathe üben">
+      <div class="math-top">
+        <h2>Mathe üben</h2>
+        <div class="score">🍩 <span id="donuts">0</span> Donuts</div>
+      </div>
+      <p class="hint">Plus-Aufgaben mit Auswahl. Jede richtige Aufgabe gibt einen Donut.</p>
+      <div class="question" id="question">1 + 1 = ?</div>
+      <div class="answers" id="answers"></div>
+      <p class="feedback" id="feedback" aria-live="polite"></p>
+    </section>
+
     <section class="donuts">
       <span class="icon" role="img" aria-label="Donut">🍩</span>
       <h2>So geht es mit den Donuts</h2>
@@ -296,5 +417,95 @@
   <footer>
     iminikiwi · Lernen und Spielen
   </footer>
+
+  <script>
+    (function () {
+      var storeKey = 'iminikiwi-donuts';
+      var donutLabel = document.getElementById('donuts');
+      var questionEl = document.getElementById('question');
+      var answersEl = document.getElementById('answers');
+      var feedbackEl = document.getElementById('feedback');
+
+      var donuts = Number(localStorage.getItem(storeKey)) || 0;
+      var solved = false;
+      donutLabel.textContent = donuts;
+
+      function shuffle(list) {
+        for (var i = list.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var temp = list[i];
+          list[i] = list[j];
+          list[j] = temp;
+        }
+        return list;
+      }
+
+      function makeOptions(answer) {
+        var options = [answer];
+        while (options.length < 4) {
+          var step = Math.floor(Math.random() * 5) + 1;
+          var candidate = Math.random() < 0.5 ? answer + step : answer - step;
+          if (candidate > 0 && options.indexOf(candidate) === -1) {
+            options.push(candidate);
+          }
+        }
+        return shuffle(options);
+      }
+
+      function newTask() {
+        solved = false;
+        feedbackEl.textContent = '';
+        feedbackEl.className = 'feedback';
+
+        var a = Math.floor(Math.random() * 10) + 1;
+        var b = Math.floor(Math.random() * 10) + 1;
+        var answer = a + b;
+        questionEl.textContent = a + ' + ' + b + ' = ?';
+        answersEl.innerHTML = '';
+
+        makeOptions(answer).forEach(function (value) {
+          var button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'answer';
+          button.textContent = value;
+
+          button.addEventListener('click', function () {
+            if (solved) return;
+
+            if (value === answer) {
+              solved = true;
+              donuts = donuts + 1;
+              localStorage.setItem(storeKey, String(donuts));
+              donutLabel.textContent = donuts;
+
+              button.classList.add('right');
+              feedbackEl.textContent = 'Richtig! Du bekommst einen Donut 🍩';
+              feedbackEl.className = 'feedback ok';
+
+              Array.prototype.forEach.call(answersEl.querySelectorAll('button'), function (other) {
+                other.disabled = true;
+              });
+
+              var next = document.createElement('button');
+              next.type = 'button';
+              next.className = 'next';
+              next.textContent = 'Nächste Aufgabe →';
+              next.addEventListener('click', newTask);
+              answersEl.appendChild(next);
+            } else {
+              button.classList.add('wrong');
+              button.disabled = true;
+              feedbackEl.textContent = 'Das ist nicht richtig. Probier es nochmal.';
+              feedbackEl.className = 'feedback no';
+            }
+          });
+
+          answersEl.appendChild(button);
+        });
+      }
+
+      newTask();
+    })();
+  </script>
 </body>
 </html>
