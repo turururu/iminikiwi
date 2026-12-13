@@ -173,6 +173,31 @@
       margin-bottom: 4px;
     }
 
+    .subjects {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 16px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .subject {
+      background: #ecfdf5;
+      border: 2px solid #a7f3d0;
+      color: #065f46;
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    .card.make .subject {
+      background: #eff6ff;
+      border-color: #bfdbfe;
+      color: #1e40af;
+    }
+
     .note {
       margin-top: 32px;
       background: #fff8e1;
@@ -221,6 +246,12 @@
         <span class="icon" role="img" aria-label="Buch">📚</span>
         <h2>Lernen</h2>
         <p>Entdecke Zahlen, Wörter und Tiere. Für jede Aufgabe bekommst du Donuts.</p>
+        <ul class="subjects">
+          <li class="subject">Deutsch</li>
+          <li class="subject">Mathe</li>
+          <li class="subject">Lesen</li>
+          <li class="subject">Englisch</li>
+        </ul>
       </article>
 
       <article class="card play">
@@ -233,6 +264,10 @@
         <span class="icon" role="img" aria-label="Pinsel">🎨</span>
         <h2>Kreativ sein</h2>
         <p>Male, bastle und denk dir eigene Ideen aus.</p>
+        <ul class="subjects">
+          <li class="subject">Werken</li>
+          <li class="subject">Kunst</li>
+        </ul>
       </article>
     </section>
 
