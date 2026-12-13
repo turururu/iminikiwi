@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Iminikiwi – Lernen und Spielen</title>
-  <meta name="description" content="Iminikiwi ist eine Seite zum Lernen und Spielen für Kinder.">
+  <title>iminikiwi – Lernen und Spielen</title>
+  <meta name="description" content="iminikiwi ist eine Seite zum Lernen und Spielen für Kinder. Lernen bringt Donuts. Spiele kosten Donuts.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
@@ -14,6 +14,7 @@
       --sun: #facc15;
       --grass: #34d399;
       --coral: #fb7185;
+      --donut: #f472b6;
       --ink: #1e293b;
       --paper: #fffdf7;
     }
@@ -113,8 +114,67 @@
     .card.make { border-color: var(--sky); box-shadow: 0 6px 0 var(--sky); }
     .card.make:hover { box-shadow: 0 10px 0 var(--sky); }
 
-    .note {
+    .donuts {
       margin-top: 48px;
+      background: #fff1f7;
+      border: 3px solid var(--donut);
+      border-radius: 28px;
+      padding: 32px 24px;
+      text-align: center;
+      box-shadow: 0 6px 0 #fbcfe8;
+    }
+
+    .donuts .icon {
+      font-size: 46px;
+      line-height: 1;
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .donuts h2 {
+      font-size: 1.6rem;
+      font-weight: 800;
+      margin: 0 0 12px;
+    }
+
+    .donuts p {
+      margin: 0 auto 20px;
+      max-width: 46ch;
+      font-size: 1.08rem;
+      color: #475569;
+    }
+
+    .steps {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 16px;
+    }
+
+    .step {
+      background: #fff;
+      border-radius: 18px;
+      padding: 16px 20px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      min-width: 200px;
+      flex: 1 1 200px;
+      max-width: 300px;
+      border: 2px solid #fbcfe8;
+    }
+
+    .step span.num {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--donut);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .note {
+      margin-top: 32px;
       background: #fff8e1;
       border: 3px dashed var(--sun);
       border-radius: 24px;
@@ -150,7 +210,7 @@
   <header>
     <div class="wrap">
       <span class="emoji" role="img" aria-label="Regenbogen">🌈</span>
-      <h1>Iminikiwi</h1>
+      <h1>iminikiwi</h1>
       <p class="tagline">Hier lernst du coole Sachen und spielst tolle Spiele.</p>
     </div>
   </header>
@@ -160,13 +220,13 @@
       <article class="card learn">
         <span class="icon" role="img" aria-label="Buch">📚</span>
         <h2>Lernen</h2>
-        <p>Entdecke Zahlen, Wörter und Tiere. Lernen macht hier Spaß.</p>
+        <p>Entdecke Zahlen, Wörter und Tiere. Für jede Aufgabe bekommst du Donuts.</p>
       </article>
 
       <article class="card play">
         <span class="icon" role="img" aria-label="Joystick">🎮</span>
         <h2>Spielen</h2>
-        <p>Spiele kleine Spiele und sammle Punkte.</p>
+        <p>Spiele kleine Spiele. Jedes Spiel kostet Donuts.</p>
       </article>
 
       <article class="card make">
@@ -176,6 +236,22 @@
       </article>
     </section>
 
+    <section class="donuts">
+      <span class="icon" role="img" aria-label="Donut">🍩</span>
+      <h2>So geht es mit den Donuts</h2>
+      <p>Donuts sind deine Belohnung. Du bekommst sie beim Lernen. Mit den Donuts kaufst du Spiele.</p>
+      <div class="steps">
+        <div class="step">
+          <span class="num">Schritt 1</span>
+          Lerne eine Aufgabe und sammle Donuts 🍩
+        </div>
+        <div class="step">
+          <span class="num">Schritt 2</span>
+          Zahle Donuts und spiele ein Spiel 🎮
+        </div>
+      </div>
+    </section>
+
     <section class="note">
       <h2>Bald gibt es mehr! ✨</h2>
       <p>Sag einfach, was du hier haben willst. Dann bauen wir es zusammen.</p>
@@ -183,7 +259,7 @@
   </main>
 
   <footer>
-    Iminikiwi · Lernen und Spielen
+    iminikiwi · Lernen und Spielen
   </footer>
 </body>
 </html>
