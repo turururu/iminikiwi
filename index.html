@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>iminikiwi – Lernen und Spielen</title>
+  <title>iminikiwi – lernen und spielen</title>
   <meta name="description" content="iminikiwi ist eine Seite zum Lernen und Spielen für Kinder. Lernen bringt Donuts. Eine Runde kostet einen Donut.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,6 +28,7 @@
       color: var(--ink);
       background: var(--paper);
       line-height: 1.5;
+      text-transform: lowercase;
     }
 
     .wrap {
@@ -169,7 +170,6 @@
       font-weight: 700;
       color: var(--donut);
       letter-spacing: 0.06em;
-      text-transform: uppercase;
       margin-bottom: 4px;
     }
 
@@ -526,7 +526,13 @@
             <h2>Deutsch üben</h2>
             <div class="score">🍩 <span class="score-num">0</span> Donuts</div>
           </div>
-          <p class="hint">Wähle die richtige Antwort. Eine Aufgabe ohne Fehler gibt einen Donut.</p>
+          <p class="hint">Wähle deine Klasse und die richtige Antwort. Eine Aufgabe ohne Fehler gibt einen Donut.</p>
+          <div class="classes" role="group" aria-label="Klasse">
+            <button type="button" class="class-btn on" data-level="1">1. Klasse</button>
+            <button type="button" class="class-btn" data-level="2">2. Klasse</button>
+            <button type="button" class="class-btn" data-level="3">3. Klasse</button>
+            <button type="button" class="class-btn" data-level="4">4. Klasse</button>
+          </div>
           <div class="question" id="deutschQuestion">Deutsch</div>
           <div class="answers" id="deutschAnswers"></div>
           <p class="feedback" id="deutschFeedback" aria-live="polite"></p>
@@ -581,7 +587,7 @@
       var level = 1;
       showDonuts();
 
-      var classButtons = document.querySelectorAll('.class-btn');
+      var classButtons = document.querySelectorAll('#mathOverlay .class-btn');
 
       Array.prototype.forEach.call(classButtons, function (button) {
         button.addEventListener('click', function () {
@@ -737,18 +743,46 @@
       var deutschEarned = true;
       var deutschLast = -1;
 
-      var deutschBank = [
-        { text: 'Welches Wort ist ein Nomen?', answer: 'Hund', options: ['Hund', 'laufen', 'schnell', 'unter'] },
-        { text: 'Welches Wort ist ein Nomen?', answer: 'Schule', options: ['Schule', 'springen', 'rot', 'über'] },
-        { text: 'Welches Wort ist ein Verb?', answer: 'laufen', options: ['laufen', 'Tisch', 'gelb', 'unter'] },
-        { text: 'Welches Wort ist ein Verb?', answer: 'singen', options: ['singen', 'Baum', 'klein', 'neben'] },
-        { text: 'Welches Wort ist ein Adjektiv?', answer: 'grün', options: ['grün', 'rennen', 'Haus', 'auf'] },
-        { text: 'Welches Wort ist ein Adjektiv?', answer: 'schnell', options: ['schnell', 'Katze', 'lesen', 'hinter'] },
-        { text: 'Welcher Satz ist richtig geschrieben?', answer: 'Der Hund läuft schnell.', options: ['Der Hund läuft schnell.', 'der Hund läuft schnell.', 'Der hund läuft schnell.', 'der hund Läuft schnell.'] },
-        { text: 'Wie viele Silben hat das Wort „Schule“?', answer: '2', options: ['1', '2', '3', '4'] },
-        { text: 'Welches Wort reimt sich auf „Haus“?', answer: 'Maus', options: ['Maus', 'Baum', 'Hund', 'Ball'] },
-        { text: 'Was ist die Mehrzahl von „Kind“?', answer: 'Kinder', options: ['Kinder', 'Kinds', 'Kindere', 'Kinderen'] }
-      ];
+      var deutschLevel = 1;
+
+      var deutschClassButtons = document.querySelectorAll('#deutschOverlay .class-btn');
+
+      Array.prototype.forEach.call(deutschClassButtons, function (button) {
+        button.addEventListener('click', function () {
+          deutschLevel = Number(button.getAttribute('data-level'));
+          Array.prototype.forEach.call(deutschClassButtons, function (other) {
+            other.classList.toggle('on', other === button);
+          });
+          deutschNewTask();
+        });
+      });
+
+      var deutschBank = {
+        1: [
+          { text: 'welches wort ist ein nomen?', answer: 'hund', options: ['hund', 'laufen', 'schnell', 'unter'] },
+          { text: 'welches wort ist ein tier?', answer: 'hund', options: ['hund', 'tisch', 'blume', 'ball'] },
+          { text: 'welches wort reimt sich auf „haus“?', answer: 'maus', options: ['maus', 'baum', 'hund', 'ball'] },
+          { text: 'wie viele silben hat das wort „schule“?', answer: '2', options: ['1', '2', '3', '4'] }
+        ],
+        2: [
+          { text: 'was ist die mehrzahl von „kind“?', answer: 'kinder', options: ['kinder', 'kinds', 'kindere', 'kindern'] },
+          { text: 'welches wort ist ein verb?', answer: 'laufen', options: ['laufen', 'tisch', 'gelb', 'unter'] },
+          { text: 'welches wort ist ein adjektiv?', answer: 'grün', options: ['grün', 'rennen', 'haus', 'auf'] },
+          { text: 'welches wort ist ein nomen?', answer: 'schule', options: ['schule', 'springen', 'rot', 'über'] }
+        ],
+        3: [
+          { text: 'welches wort ist ein nomen?', answer: 'freundschaft', options: ['freundschaft', 'freundlich', 'freuen', 'froh'] },
+          { text: 'was ist die mehrzahl von „apfel“?', answer: 'äpfel', options: ['äpfel', 'apfels', 'äpfeln', 'apfelen'] },
+          { text: 'welches wort ist ein verb?', answer: 'schwimmen', options: ['schwimmen', 'wasser', 'nass', 'teich'] },
+          { text: 'welcher satz endet mit einem fragezeichen?', answer: 'wo wohnst du?', options: ['wo wohnst du?', 'ich wohne hier.', 'das ist schön.', 'komm her!'] }
+        ],
+        4: [
+          { text: 'welcher fall ist „dem hund“?', answer: 'dativ', options: ['dativ', 'nominativ', 'akkusativ', 'genitiv'] },
+          { text: 'was ist die mehrzahl von „haus“?', answer: 'häuser', options: ['häuser', 'hause', 'häusern', 'hausen'] },
+          { text: 'welches wort ist ein adjektiv?', answer: 'fröhlich', options: ['fröhlich', 'freude', 'lachen', 'gestern'] },
+          { text: 'welches wort ist ein verb?', answer: 'vergessen', options: ['vergessen', 'gedächtnis', 'vergesslich', 'erinnerung'] }
+        ]
+      };
 
       function deutschNewTask() {
         deutschSolved = false;
@@ -756,15 +790,16 @@
         deutschFeedbackEl.textContent = '';
         deutschFeedbackEl.className = 'feedback';
 
-        var index = Math.floor(Math.random() * deutschBank.length);
-        if (deutschBank.length > 1) {
+        var list = deutschBank[deutschLevel];
+        var index = Math.floor(Math.random() * list.length);
+        if (list.length > 1) {
           while (index === deutschLast) {
-            index = Math.floor(Math.random() * deutschBank.length);
+            index = Math.floor(Math.random() * list.length);
           }
         }
         deutschLast = index;
 
-        var task = deutschBank[index];
+        var task = list[index];
         deutschQuestionEl.textContent = task.text;
         deutschAnswersEl.innerHTML = '';
 
