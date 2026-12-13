@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Iminikiwi – Lernen und Spielen</title>
+  <meta name="description" content="Iminikiwi ist eine Seite zum Lernen und Spielen für Kinder.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --sky: #38bdf8;
+      --sun: #facc15;
+      --grass: #34d399;
+      --coral: #fb7185;
+      --ink: #1e293b;
+      --paper: #fffdf7;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Baloo 2', 'Trebuchet MS', system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+      line-height: 1.5;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--sky), #6366f1);
+      color: #fff;
+      padding: 64px 0 72px;
+      text-align: center;
+      border-bottom: 8px solid var(--sun);
+    }
+
+    header .emoji {
+      font-size: 64px;
+      line-height: 1;
+      display: block;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-size: clamp(2.2rem, 6vw, 3.4rem);
+      font-weight: 800;
+      margin: 0 0 8px;
+      letter-spacing: -0.5px;
+    }
+
+    .tagline {
+      font-size: clamp(1.05rem, 2.5vw, 1.35rem);
+      max-width: 34ch;
+      margin: 0 auto;
+      opacity: 0.95;
+    }
+
+    main { padding: 56px 0 24px; }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 24px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 24px;
+      padding: 28px 24px;
+      border: 3px solid #e2e8f0;
+      box-shadow: 0 6px 0 #e2e8f0;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 10px 0 #e2e8f0;
+    }
+
+    .card .icon {
+      font-size: 40px;
+      line-height: 1;
+      display: block;
+      margin-bottom: 12px;
+    }
+
+    .card h2 {
+      font-size: 1.4rem;
+      font-weight: 800;
+      margin: 0 0 8px;
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 1.02rem;
+      color: #475569;
+    }
+
+    .card.learn { border-color: var(--grass); box-shadow: 0 6px 0 var(--grass); }
+    .card.learn:hover { box-shadow: 0 10px 0 var(--grass); }
+    .card.play { border-color: var(--coral); box-shadow: 0 6px 0 var(--coral); }
+    .card.play:hover { box-shadow: 0 10px 0 var(--coral); }
+    .card.make { border-color: var(--sky); box-shadow: 0 6px 0 var(--sky); }
+    .card.make:hover { box-shadow: 0 10px 0 var(--sky); }
+
+    .note {
+      margin-top: 48px;
+      background: #fff8e1;
+      border: 3px dashed var(--sun);
+      border-radius: 24px;
+      padding: 28px 24px;
+      text-align: center;
+    }
+
+    .note h2 {
+      margin: 0 0 8px;
+      font-size: 1.35rem;
+      font-weight: 800;
+    }
+
+    .note p {
+      margin: 0;
+      color: #475569;
+    }
+
+    footer {
+      text-align: center;
+      padding: 40px 20px 48px;
+      font-size: 0.95rem;
+      color: #64748b;
+    }
+
+    @media (max-width: 480px) {
+      header { padding: 48px 0 56px; }
+      main { padding: 40px 0 16px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <span class="emoji" role="img" aria-label="Regenbogen">🌈</span>
+      <h1>Iminikiwi</h1>
+      <p class="tagline">Hier lernst du coole Sachen und spielst tolle Spiele.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="cards" aria-label="Was du hier findest">
+      <article class="card learn">
+        <span class="icon" role="img" aria-label="Buch">📚</span>
+        <h2>Lernen</h2>
+        <p>Entdecke Zahlen, Wörter und Tiere. Lernen macht hier Spaß.</p>
+      </article>
+
+      <article class="card play">
+        <span class="icon" role="img" aria-label="Joystick">🎮</span>
+        <h2>Spielen</h2>
+        <p>Spiele kleine Spiele und sammle Punkte.</p>
+      </article>
+
+      <article class="card make">
+        <span class="icon" role="img" aria-label="Pinsel">🎨</span>
+        <h2>Kreativ sein</h2>
+        <p>Male, bastle und denk dir eigene Ideen aus.</p>
+      </article>
+    </section>
+
+    <section class="note">
+      <h2>Bald gibt es mehr! ✨</h2>
+      <p>Sag einfach, was du hier haben willst. Dann bauen wir es zusammen.</p>
+    </section>
+  </main>
+
+  <footer>
+    Iminikiwi · Lernen und Spielen
+  </footer>
+</body>
+</html>
