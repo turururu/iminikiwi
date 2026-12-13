@@ -724,7 +724,7 @@
             <h2>werken: puzzle</h2>
             <div class="score">🍩 <span class="score-num">0</span> Donuts</div>
           </div>
-          <p class="hint">Schiebe die zahlen der reihe nach: 1, 2, 3 ... Ein fertiges puzzle gibt einen donut.</p>
+          <p class="hint">Schiebe die zahlen der reihe nach: 1, 2, 3 ... Ein fertiges puzzle gibt einen donut. Nach „neu mischen“ gibt dieses puzzle keinen donut mehr.</p>
           <div class="classes" role="group" aria-label="Klasse">
             <button type="button" class="class-btn on" data-level="1">1. Klasse</button>
             <button type="button" class="class-btn" data-level="2">2. Klasse</button>
@@ -1292,6 +1292,7 @@
       var werkenSize = 2;
       var werkenFelder = [];
       var werkenFertig = false;
+      var werkenBelohnt = true;
 
       function werkenMeldung(text, art) {
         werkenFeedback.textContent = text;
@@ -1341,11 +1342,20 @@
         if (!fertig) return;
 
         werkenFertig = true;
-        donuts = donuts + 1;
-        localStorage.setItem(storeKey, String(donuts));
-        showDonuts();
-        werkenMeldung('geschafft! du bekommst einen donut 🍩', 'ok');
-        werkenKnopf('neues puzzle', werkenNeu);
+
+        if (werkenBelohnt) {
+          werkenBelohnt = false;
+          donuts = donuts + 1;
+          localStorage.setItem(storeKey, String(donuts));
+          showDonuts();
+          werkenMeldung('geschafft! du bekommst einen donut 🍩', 'ok');
+        } else {
+          werkenMeldung('geschafft! aber du hast neu gemischt. dieses puzzle gibt keinen donut mehr.', 'no');
+        }
+
+        werkenKnopf('neues puzzle', function () {
+          werkenNeu(true);
+        });
       }
 
       function werkenZiehen(index) {
@@ -1370,7 +1380,8 @@
         werkenPruefen();
       }
 
-      function werkenNeu() {
+      function werkenNeu(mitDonut) {
+        werkenBelohnt = mitDonut === true;
         werkenSize = werkenLevel === 1 ? 2 : werkenLevel === 4 ? 4 : 3;
         var anzahl = werkenSize * werkenSize;
         werkenFelder = [];
@@ -1396,8 +1407,16 @@
         }
 
         werkenFertig = false;
-        werkenMeldung('schiebe die zahlen in die richtige reihenfolge.', '');
-        werkenKnopf('neu mischen', werkenNeu);
+
+        if (werkenBelohnt) {
+          werkenMeldung('schiebe die zahlen in die richtige reihenfolge.', '');
+        } else {
+          werkenMeldung('neu gemischt. dieses puzzle gibt keinen donut.', 'no');
+        }
+
+        werkenKnopf('neu mischen', function () {
+          werkenNeu(false);
+        });
         werkenZeichnen();
       }
 
@@ -1407,14 +1426,14 @@
           Array.prototype.forEach.call(werkenClassButtons, function (other) {
             other.classList.toggle('on', other === button);
           });
-          werkenNeu();
+          werkenNeu(true);
         });
       });
 
       werkenOpen.addEventListener('click', function () {
         werkenOverlay.hidden = false;
         document.body.style.overflow = 'hidden';
-        if (werkenFelder.length === 0) werkenNeu();
+        if (werkenFelder.length === 0) werkenNeu(true);
         werkenClose.focus();
       });
 
