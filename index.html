@@ -404,6 +404,21 @@
 
     .overlay .math { margin-top: 0; }
 
+    .overlay .math.deutsch {
+      border-color: var(--sky);
+      box-shadow: 0 6px 0 var(--sky);
+    }
+
+    .math.deutsch .question {
+      font-size: clamp(1.2rem, 3.6vw, 1.6rem);
+      line-height: 1.35;
+    }
+
+    .math.deutsch .answer {
+      font-size: 1.15rem;
+      padding: 14px 10px;
+    }
+
     .note {
       margin-top: 32px;
       background: #fff8e1;
@@ -453,7 +468,7 @@
         <h2>Lernen</h2>
         <p>Entdecke Zahlen, Wörter und Tiere. Für jede Aufgabe bekommst du Donuts.</p>
         <ul class="subjects">
-          <li class="subject">Deutsch</li>
+          <li><button type="button" class="subject subject-btn" id="openDeutsch">Deutsch ▶</button></li>
           <li><button type="button" class="subject subject-btn" id="openMath">Mathe ▶</button></li>
           <li class="subject">Lesen</li>
           <li class="subject">Englisch</li>
@@ -483,7 +498,7 @@
         <section class="math" aria-label="Mathe üben">
           <div class="math-top">
             <h2>Mathe üben</h2>
-            <div class="score">🍩 <span id="donuts">0</span> Donuts</div>
+            <div class="score">🍩 <span class="score-num">0</span> Donuts</div>
           </div>
           <p class="hint">Wähle deine Klasse und Plus oder Minus. Jede richtige Aufgabe gibt einen Donut.</p>
           <div class="classes" role="group" aria-label="Klasse">
@@ -499,6 +514,22 @@
           <div class="question" id="question">1 + 1 = ?</div>
           <div class="answers" id="answers"></div>
           <p class="feedback" id="feedback" aria-live="polite"></p>
+        </section>
+      </div>
+    </div>
+
+    <div class="overlay" id="deutschOverlay" hidden>
+      <div class="overlay-inner">
+        <button type="button" class="close" id="closeDeutsch">← Zurück</button>
+        <section class="math deutsch" aria-label="Deutsch üben">
+          <div class="math-top">
+            <h2>Deutsch üben</h2>
+            <div class="score">🍩 <span class="score-num">0</span> Donuts</div>
+          </div>
+          <p class="hint">Wähle die richtige Antwort. Eine Aufgabe ohne Fehler gibt einen Donut.</p>
+          <div class="question" id="deutschQuestion">Deutsch</div>
+          <div class="answers" id="deutschAnswers"></div>
+          <p class="feedback" id="deutschFeedback" aria-live="polite"></p>
         </section>
       </div>
     </div>
@@ -532,17 +563,23 @@
   <script>
     (function () {
       var storeKey = 'iminikiwi-donuts';
-      var donutLabel = document.getElementById('donuts');
       var questionEl = document.getElementById('question');
       var answersEl = document.getElementById('answers');
       var feedbackEl = document.getElementById('feedback');
 
       var donuts = Number(localStorage.getItem(storeKey)) || 0;
+
+      function showDonuts() {
+        Array.prototype.forEach.call(document.querySelectorAll('.score-num'), function (el) {
+          el.textContent = donuts;
+        });
+      }
+
       var solved = false;
       var earned = true;
       var mode = 'plus';
       var level = 1;
-      donutLabel.textContent = donuts;
+      showDonuts();
 
       var classButtons = document.querySelectorAll('.class-btn');
 
@@ -656,7 +693,7 @@
               if (earned) {
                 donuts = donuts + 1;
                 localStorage.setItem(storeKey, String(donuts));
-                donutLabel.textContent = donuts;
+                showDonuts();
                 feedbackEl.textContent = 'Richtig! Du bekommst einen Donut 🍩';
                 feedbackEl.className = 'feedback ok';
               } else {
@@ -688,6 +725,114 @@
       }
 
       newTask();
+
+      /* Deutsch */
+      var deutschQuestionEl = document.getElementById('deutschQuestion');
+      var deutschAnswersEl = document.getElementById('deutschAnswers');
+      var deutschFeedbackEl = document.getElementById('deutschFeedback');
+      var deutschOverlay = document.getElementById('deutschOverlay');
+      var deutschOpen = document.getElementById('openDeutsch');
+      var deutschClose = document.getElementById('closeDeutsch');
+      var deutschSolved = false;
+      var deutschEarned = true;
+      var deutschLast = -1;
+
+      var deutschBank = [
+        { text: 'Welches Wort ist ein Nomen?', answer: 'Hund', options: ['Hund', 'laufen', 'schnell', 'unter'] },
+        { text: 'Welches Wort ist ein Nomen?', answer: 'Schule', options: ['Schule', 'springen', 'rot', 'über'] },
+        { text: 'Welches Wort ist ein Verb?', answer: 'laufen', options: ['laufen', 'Tisch', 'gelb', 'unter'] },
+        { text: 'Welches Wort ist ein Verb?', answer: 'singen', options: ['singen', 'Baum', 'klein', 'neben'] },
+        { text: 'Welches Wort ist ein Adjektiv?', answer: 'grün', options: ['grün', 'rennen', 'Haus', 'auf'] },
+        { text: 'Welches Wort ist ein Adjektiv?', answer: 'schnell', options: ['schnell', 'Katze', 'lesen', 'hinter'] },
+        { text: 'Welcher Satz ist richtig geschrieben?', answer: 'Der Hund läuft schnell.', options: ['Der Hund läuft schnell.', 'der Hund läuft schnell.', 'Der hund läuft schnell.', 'der hund Läuft schnell.'] },
+        { text: 'Wie viele Silben hat das Wort „Schule“?', answer: '2', options: ['1', '2', '3', '4'] },
+        { text: 'Welches Wort reimt sich auf „Haus“?', answer: 'Maus', options: ['Maus', 'Baum', 'Hund', 'Ball'] },
+        { text: 'Was ist die Mehrzahl von „Kind“?', answer: 'Kinder', options: ['Kinder', 'Kinds', 'Kindere', 'Kinderen'] }
+      ];
+
+      function deutschNewTask() {
+        deutschSolved = false;
+        deutschEarned = true;
+        deutschFeedbackEl.textContent = '';
+        deutschFeedbackEl.className = 'feedback';
+
+        var index = Math.floor(Math.random() * deutschBank.length);
+        if (deutschBank.length > 1) {
+          while (index === deutschLast) {
+            index = Math.floor(Math.random() * deutschBank.length);
+          }
+        }
+        deutschLast = index;
+
+        var task = deutschBank[index];
+        deutschQuestionEl.textContent = task.text;
+        deutschAnswersEl.innerHTML = '';
+
+        shuffle(task.options.slice()).forEach(function (value) {
+          var button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'answer';
+          button.textContent = value;
+
+          button.addEventListener('click', function () {
+            if (deutschSolved) return;
+
+            if (value === task.answer) {
+              deutschSolved = true;
+              button.classList.add('right');
+
+              if (deutschEarned) {
+                donuts = donuts + 1;
+                localStorage.setItem(storeKey, String(donuts));
+                showDonuts();
+                deutschFeedbackEl.textContent = 'Richtig! Du bekommst einen Donut 🍩';
+                deutschFeedbackEl.className = 'feedback ok';
+              } else {
+                deutschFeedbackEl.textContent = 'Richtig gelöst. Aber du hast vorher daneben getippt. Diese Aufgabe gibt keinen Donut.';
+                deutschFeedbackEl.className = 'feedback no';
+              }
+
+              Array.prototype.forEach.call(deutschAnswersEl.querySelectorAll('button'), function (other) {
+                other.disabled = true;
+              });
+
+              var next = document.createElement('button');
+              next.type = 'button';
+              next.className = 'next';
+              next.textContent = 'Nächste Aufgabe →';
+              next.addEventListener('click', deutschNewTask);
+              deutschAnswersEl.appendChild(next);
+            } else {
+              deutschEarned = false;
+              button.classList.add('wrong');
+              button.disabled = true;
+              deutschFeedbackEl.textContent = 'Das ist nicht richtig. Diese Aufgabe gibt keinen Donut mehr. Löse sie trotzdem.';
+              deutschFeedbackEl.className = 'feedback no';
+            }
+          });
+
+          deutschAnswersEl.appendChild(button);
+        });
+      }
+
+      function openDeutsch() {
+        deutschOverlay.hidden = false;
+        document.body.style.overflow = 'hidden';
+        if (deutschAnswersEl.children.length === 0) deutschNewTask();
+        deutschClose.focus();
+      }
+
+      function closeDeutsch() {
+        deutschOverlay.hidden = true;
+        document.body.style.overflow = '';
+        deutschOpen.focus();
+      }
+
+      deutschOpen.addEventListener('click', openDeutsch);
+      deutschClose.addEventListener('click', closeDeutsch);
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && !deutschOverlay.hidden) closeDeutsch();
+      });
     })();
   </script>
 </body>
