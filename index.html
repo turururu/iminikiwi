@@ -237,6 +237,32 @@
       color: #475569;
     }
 
+    .classes {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 10px;
+      margin: 0 0 12px;
+    }
+
+    .class-btn {
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 800;
+      padding: 10px 8px;
+      border-radius: 16px;
+      border: 3px solid #cbd5e1;
+      background: #f8fafc;
+      color: #475569;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .class-btn.on {
+      background: #e0f2fe;
+      border-color: var(--sky);
+      color: #075985;
+    }
+
     .modes {
       display: flex;
       flex-wrap: wrap;
@@ -459,7 +485,13 @@
             <h2>Mathe üben</h2>
             <div class="score">🍩 <span id="donuts">0</span> Donuts</div>
           </div>
-          <p class="hint">Wähle Plus oder Minus. Jede richtige Aufgabe gibt einen Donut.</p>
+          <p class="hint">Wähle deine Klasse und Plus oder Minus. Jede richtige Aufgabe gibt einen Donut.</p>
+          <div class="classes" role="group" aria-label="Klasse">
+            <button type="button" class="class-btn on" data-level="1">1. Klasse</button>
+            <button type="button" class="class-btn" data-level="2">2. Klasse</button>
+            <button type="button" class="class-btn" data-level="3">3. Klasse</button>
+            <button type="button" class="class-btn" data-level="4">4. Klasse</button>
+          </div>
           <div class="modes" role="group" aria-label="Art der Aufgabe">
             <button type="button" class="mode on" data-mode="plus">Plus +</button>
             <button type="button" class="mode" data-mode="minus">Minus −</button>
@@ -509,7 +541,20 @@
       var solved = false;
       var earned = true;
       var mode = 'plus';
+      var level = 1;
       donutLabel.textContent = donuts;
+
+      var classButtons = document.querySelectorAll('.class-btn');
+
+      Array.prototype.forEach.call(classButtons, function (button) {
+        button.addEventListener('click', function () {
+          level = Number(button.getAttribute('data-level'));
+          Array.prototype.forEach.call(classButtons, function (other) {
+            other.classList.toggle('on', other === button);
+          });
+          newTask();
+        });
+      });
 
       var modeButtons = document.querySelectorAll('.mode');
 
@@ -556,10 +601,10 @@
         return list;
       }
 
-      function makeOptions(answer) {
+      function makeOptions(answer, stepMax) {
         var options = [answer];
         while (options.length < 4) {
-          var step = Math.floor(Math.random() * 5) + 1;
+          var step = Math.floor(Math.random() * stepMax) + 1;
           var candidate = Math.random() < 0.5 ? answer + step : answer - step;
           if (candidate > 0 && options.indexOf(candidate) === -1) {
             options.push(candidate);
@@ -574,19 +619,20 @@
         feedbackEl.textContent = '';
         feedbackEl.className = 'feedback';
 
+        var max = level === 1 ? 10 : level === 2 ? 20 : level === 3 ? 100 : 1000;
         var a;
         var b;
         var answer;
         var sign;
 
         if (mode === 'minus') {
-          a = Math.floor(Math.random() * 9) + 2;
+          a = Math.floor(Math.random() * (max - 1)) + 2;
           b = Math.floor(Math.random() * (a - 1)) + 1;
           answer = a - b;
           sign = ' − ';
         } else {
-          a = Math.floor(Math.random() * 10) + 1;
-          b = Math.floor(Math.random() * 10) + 1;
+          a = Math.floor(Math.random() * max) + 1;
+          b = Math.floor(Math.random() * max) + 1;
           answer = a + b;
           sign = ' + ';
         }
@@ -594,7 +640,7 @@
         questionEl.textContent = a + sign + b + ' = ?';
         answersEl.innerHTML = '';
 
-        makeOptions(answer).forEach(function (value) {
+        makeOptions(answer, level >= 3 ? 20 : 4).forEach(function (value) {
           var button = document.createElement('button');
           button.type = 'button';
           button.className = 'answer';
