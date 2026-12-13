@@ -237,6 +237,33 @@
       color: #475569;
     }
 
+    .modes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 0 0 20px;
+    }
+
+    .mode {
+      font-family: inherit;
+      font-size: 1.05rem;
+      font-weight: 800;
+      padding: 10px 22px;
+      border-radius: 999px;
+      border: 3px solid #cbd5e1;
+      background: #f8fafc;
+      color: #475569;
+      cursor: pointer;
+      flex: 1 1 120px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .mode.on {
+      background: #dcfce7;
+      border-color: var(--grass);
+      color: #065f46;
+    }
+
     .question {
       font-size: clamp(2rem, 6vw, 2.8rem);
       font-weight: 800;
@@ -432,7 +459,11 @@
             <h2>Mathe üben</h2>
             <div class="score">🍩 <span id="donuts">0</span> Donuts</div>
           </div>
-          <p class="hint">Plus-Aufgaben mit Auswahl. Jede richtige Aufgabe gibt einen Donut.</p>
+          <p class="hint">Wähle Plus oder Minus. Jede richtige Aufgabe gibt einen Donut.</p>
+          <div class="modes" role="group" aria-label="Art der Aufgabe">
+            <button type="button" class="mode on" data-mode="plus">Plus +</button>
+            <button type="button" class="mode" data-mode="minus">Minus −</button>
+          </div>
           <div class="question" id="question">1 + 1 = ?</div>
           <div class="answers" id="answers"></div>
           <p class="feedback" id="feedback" aria-live="polite"></p>
@@ -476,7 +507,20 @@
 
       var donuts = Number(localStorage.getItem(storeKey)) || 0;
       var solved = false;
+      var mode = 'plus';
       donutLabel.textContent = donuts;
+
+      var modeButtons = document.querySelectorAll('.mode');
+
+      Array.prototype.forEach.call(modeButtons, function (button) {
+        button.addEventListener('click', function () {
+          mode = button.getAttribute('data-mode');
+          Array.prototype.forEach.call(modeButtons, function (other) {
+            other.classList.toggle('on', other === button);
+          });
+          newTask();
+        });
+      });
 
       var overlay = document.getElementById('mathOverlay');
       var openButton = document.getElementById('openMath');
@@ -528,10 +572,24 @@
         feedbackEl.textContent = '';
         feedbackEl.className = 'feedback';
 
-        var a = Math.floor(Math.random() * 10) + 1;
-        var b = Math.floor(Math.random() * 10) + 1;
-        var answer = a + b;
-        questionEl.textContent = a + ' + ' + b + ' = ?';
+        var a;
+        var b;
+        var answer;
+        var sign;
+
+        if (mode === 'minus') {
+          a = Math.floor(Math.random() * 9) + 2;
+          b = Math.floor(Math.random() * (a - 1)) + 1;
+          answer = a - b;
+          sign = ' − ';
+        } else {
+          a = Math.floor(Math.random() * 10) + 1;
+          b = Math.floor(Math.random() * 10) + 1;
+          answer = a + b;
+          sign = ' + ';
+        }
+
+        questionEl.textContent = a + sign + b + ' = ?';
         answersEl.innerHTML = '';
 
         makeOptions(answer).forEach(function (value) {
