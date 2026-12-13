@@ -507,6 +507,7 @@
 
       var donuts = Number(localStorage.getItem(storeKey)) || 0;
       var solved = false;
+      var earned = true;
       var mode = 'plus';
       donutLabel.textContent = donuts;
 
@@ -569,6 +570,7 @@
 
       function newTask() {
         solved = false;
+        earned = true;
         feedbackEl.textContent = '';
         feedbackEl.className = 'feedback';
 
@@ -603,13 +605,18 @@
 
             if (value === answer) {
               solved = true;
-              donuts = donuts + 1;
-              localStorage.setItem(storeKey, String(donuts));
-              donutLabel.textContent = donuts;
-
               button.classList.add('right');
-              feedbackEl.textContent = 'Richtig! Du bekommst einen Donut 🍩';
-              feedbackEl.className = 'feedback ok';
+
+              if (earned) {
+                donuts = donuts + 1;
+                localStorage.setItem(storeKey, String(donuts));
+                donutLabel.textContent = donuts;
+                feedbackEl.textContent = 'Richtig! Du bekommst einen Donut 🍩';
+                feedbackEl.className = 'feedback ok';
+              } else {
+                feedbackEl.textContent = 'Richtig gelöst. Aber du hast vorher daneben getippt. Diese Aufgabe gibt keinen Donut.';
+                feedbackEl.className = 'feedback no';
+              }
 
               Array.prototype.forEach.call(answersEl.querySelectorAll('button'), function (other) {
                 other.disabled = true;
@@ -622,9 +629,10 @@
               next.addEventListener('click', newTask);
               answersEl.appendChild(next);
             } else {
+              earned = false;
               button.classList.add('wrong');
               button.disabled = true;
-              feedbackEl.textContent = 'Das ist nicht richtig. Probier es nochmal.';
+              feedbackEl.textContent = 'Das ist nicht richtig. Diese Aufgabe gibt keinen Donut mehr. Löse sie trotzdem.';
               feedbackEl.className = 'feedback no';
             }
           });
