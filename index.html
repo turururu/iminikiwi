@@ -1710,6 +1710,7 @@
 
       var jumpMaxLevel = 20;
       var jumpLevelNr = 1;
+      var jumpLevelKey = 'iminikiwi-jump-level';
       var jumpWeltBreite = 1500;
       var jumpBoden = 300;
       var jumpFigur = { x: 40, y: 270, w: 28, h: 30, vx: 0, vy: 0, boden: true };
@@ -1741,6 +1742,16 @@
         button.disabled = !aktiv;
         button.addEventListener('click', fn);
         jumpAktion.appendChild(button);
+      }
+
+      function jumpLevelLesen() {
+        var nr = parseInt(localStorage.getItem(jumpLevelKey), 10);
+        if (!nr || nr < 1 || nr > jumpMaxLevel) return 1;
+        return nr;
+      }
+
+      function jumpLevelSpeichern(nr) {
+        localStorage.setItem(jumpLevelKey, String(nr));
       }
 
       function jumpLevelBauen(nr) {
@@ -1834,13 +1845,20 @@
         jumpTastenAktiv(false);
 
         if (jumpLevelNr < jumpMaxLevel) {
+          jumpLevelSpeichern(jumpLevelNr + 1);
           jumpMeldung('level ' + jumpLevelNr + ' geschafft!', 'ok');
           jumpKnopf('nächster level →', true, jumpNaechsterLevel);
         } else {
+          jumpLevelSpeichern(1);
           jumpMeldung('super! du hast alle ' + jumpMaxLevel + ' level geschafft 🎉', 'ok');
-          jumpKnopf('von vorn (1 🍩)', true, jumpRunde);
+          jumpKnopf('von vorn (1 🍩)', true, jumpVonVorn);
         }
         return true;
+      }
+
+      function jumpVonVorn() {
+        jumpLevelSpeichern(1);
+        jumpRunde();
       }
 
       function jumpNaechsterLevel() {
@@ -1916,7 +1934,7 @@
         localStorage.setItem(storeKey, String(donuts));
         showDonuts();
 
-        jumpLevelBauen(1);
+        jumpLevelBauen(jumpLevelLesen());
         jumpAktion.innerHTML = '';
         jumpMeldung('sammle alle sterne.', '');
         jumpTastenAktiv(true);
@@ -1932,12 +1950,15 @@
         if (jumpBild) cancelAnimationFrame(jumpBild);
         jumpBild = null;
         jumpTastenAktiv(false);
-        jumpLevelBauen(1);
+        jumpLevelBauen(jumpLevelLesen());
         jumpZeichnen();
 
         if (donuts < 1) {
           jumpMeldung('du brauchst 1 donut. löse zuerst eine aufgabe.', 'no');
           jumpKnopf('keine donuts', false, jumpRunde);
+        } else if (jumpLevelNr > 1) {
+          jumpMeldung('du machst bei level ' + jumpLevelNr + ' weiter. 1 runde = 1 donut.', '');
+          jumpKnopf('weiter bei level ' + jumpLevelNr + ' (1 🍩)', true, jumpRunde);
         } else {
           jumpMeldung('1 runde = 1 donut.', '');
           jumpKnopf('runde starten (1 🍩)', true, jumpRunde);
@@ -2012,7 +2033,7 @@
         }
       });
 
-      jumpLevelBauen(1);
+      jumpLevelBauen(jumpLevelLesen());
       jumpZeichnen();
     })();
   </script>
