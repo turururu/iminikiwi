@@ -508,6 +508,11 @@
       height: auto;
     }
 
+    .jump-info {
+      margin: 0 0 10px;
+      font-weight: 800;
+    }
+
     .jump-tasten {
       display: flex;
       gap: 10px;
@@ -826,7 +831,8 @@
             <h2>jump and run</h2>
             <div class="score">🍩 <span class="score-num">0</span> Donuts</div>
           </div>
-          <p class="hint">Sammle alle drei sterne. Mit ← → läufst du, mit ↑ springst du. Jede runde kostet einen donut, der beim start abgezogen wird.</p>
+          <p class="hint">In jedem level sammelst du drei sterne. Mit ← → läufst du, mit ↑ springst du. Eine runde mit 20 leveln kostet einen donut, der beim start abgezogen wird.</p>
+          <p class="jump-info" id="jumpLevel">level 1 von 20</p>
           <div class="jump-wrap">
             <canvas id="jumpCanvas" width="640" height="360"></canvas>
           </div>
@@ -1700,22 +1706,15 @@
       var jumpFeedback = document.getElementById('jumpFeedback');
       var jumpAktion = document.getElementById('jumpAktion');
       var jumpTasten = document.querySelectorAll('#jumpTasten button');
+      var jumpLevelEl = document.getElementById('jumpLevel');
 
+      var jumpMaxLevel = 20;
+      var jumpLevelNr = 1;
       var jumpWeltBreite = 1500;
       var jumpBoden = 300;
       var jumpFigur = { x: 40, y: 270, w: 28, h: 30, vx: 0, vy: 0, boden: true };
-      var jumpPlatten = [
-        { x: 220, y: 240, w: 120 },
-        { x: 420, y: 190, w: 120 },
-        { x: 640, y: 240, w: 130 },
-        { x: 860, y: 180, w: 120 },
-        { x: 1060, y: 240, w: 140 }
-      ];
-      var jumpSterne = [
-        { x: 280, y: 190, weg: false },
-        { x: 480, y: 140, weg: false },
-        { x: 920, y: 130, weg: false }
-      ];
+      var jumpPlatten = [];
+      var jumpSterne = [];
       var jumpLinks = false;
       var jumpRechts = false;
       var jumpLaeuft = false;
@@ -1733,18 +1732,41 @@
         });
       }
 
-      function jumpKnopf(text, aktiv) {
+      function jumpKnopf(text, aktiv, fn) {
         jumpAktion.innerHTML = '';
         var button = document.createElement('button');
         button.type = 'button';
         button.className = 'next';
         button.textContent = text;
         button.disabled = !aktiv;
-        button.addEventListener('click', jumpRunde);
+        button.addEventListener('click', fn);
         jumpAktion.appendChild(button);
       }
 
-      function jumpZuruecksetzen() {
+      function jumpLevelBauen(nr) {
+        jumpLevelNr = nr;
+        jumpPlatten = [];
+        jumpSterne = [];
+
+        var anzahl = 3 + Math.floor((nr - 1) / 4);
+        var hoehen = [240, 250, 235];
+        var x = 230;
+
+        for (var i = 0; i < anzahl; i++) {
+          var breite = 120 + ((nr + i) % 3) * 20;
+          var y = hoehen[(nr + i) % 3];
+          jumpPlatten.push({ x: x, y: y, w: breite });
+          x = x + breite + 70 + ((nr + i) % 2) * 20;
+        }
+
+        var mitte = Math.floor(anzahl / 2);
+        [0, mitte, anzahl - 1].forEach(function (index) {
+          var p = jumpPlatten[index];
+          jumpSterne.push({ x: p.x + p.w / 2, y: p.y - 55, weg: false });
+        });
+
+        jumpWeltBreite = Math.max(900, x + 140);
+
         jumpFigur.x = 40;
         jumpFigur.y = jumpBoden - jumpFigur.h;
         jumpFigur.vx = 0;
@@ -1753,9 +1775,8 @@
         jumpKamera = 0;
         jumpLinks = false;
         jumpRechts = false;
-        jumpSterne.forEach(function (s) {
-          s.weg = false;
-        });
+
+        jumpLevelEl.textContent = 'level ' + nr + ' von ' + jumpMaxLevel;
       }
 
       function jumpZeichnen() {
@@ -1811,14 +1832,27 @@
         if (jumpBild) cancelAnimationFrame(jumpBild);
         jumpBild = null;
         jumpTastenAktiv(false);
-        jumpMeldung('geschafft! du hast alle sterne.', 'ok');
 
-        if (donuts >= 1) {
-          jumpKnopf('neue runde (1 🍩)', true);
+        if (jumpLevelNr < jumpMaxLevel) {
+          jumpMeldung('level ' + jumpLevelNr + ' geschafft!', 'ok');
+          jumpKnopf('nächster level →', true, jumpNaechsterLevel);
         } else {
-          jumpAktion.innerHTML = '';
+          jumpMeldung('super! du hast alle ' + jumpMaxLevel + ' level geschafft 🎉', 'ok');
+          jumpKnopf('von vorn (1 🍩)', true, jumpRunde);
         }
         return true;
+      }
+
+      function jumpNaechsterLevel() {
+        jumpLevelBauen(jumpLevelNr + 1);
+        jumpAktion.innerHTML = '';
+        jumpMeldung('sammle alle sterne.', '');
+        jumpTastenAktiv(true);
+        jumpLaeuft = true;
+        jumpZeichnen();
+
+        if (jumpBild) cancelAnimationFrame(jumpBild);
+        jumpBild = requestAnimationFrame(jumpSchritt);
       }
 
       function jumpSchritt() {
@@ -1882,7 +1916,7 @@
         localStorage.setItem(storeKey, String(donuts));
         showDonuts();
 
-        jumpZuruecksetzen();
+        jumpLevelBauen(1);
         jumpAktion.innerHTML = '';
         jumpMeldung('sammle alle sterne.', '');
         jumpTastenAktiv(true);
@@ -1898,15 +1932,15 @@
         if (jumpBild) cancelAnimationFrame(jumpBild);
         jumpBild = null;
         jumpTastenAktiv(false);
-        jumpZuruecksetzen();
+        jumpLevelBauen(1);
         jumpZeichnen();
 
         if (donuts < 1) {
           jumpMeldung('du brauchst 1 donut. löse zuerst eine aufgabe.', 'no');
-          jumpKnopf('keine donuts', false);
+          jumpKnopf('keine donuts', false, jumpRunde);
         } else {
           jumpMeldung('1 runde = 1 donut.', '');
-          jumpKnopf('runde starten (1 🍩)', true);
+          jumpKnopf('runde starten (1 🍩)', true, jumpRunde);
         }
       }
 
@@ -1978,7 +2012,7 @@
         }
       });
 
-      jumpZuruecksetzen();
+      jumpLevelBauen(1);
       jumpZeichnen();
     })();
   </script>
