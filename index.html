@@ -531,6 +531,106 @@
       padding: 14px 10px;
     }
 
+    .eltern-form {
+      display: grid;
+      gap: 10px;
+      margin: 10px 0 14px;
+      text-align: left;
+    }
+
+    .eltern-form label {
+      display: grid;
+      gap: 4px;
+      font-size: 0.95rem;
+      font-weight: 800;
+    }
+
+    .eltern-form input,
+    .eltern-form select,
+    #elternMassen {
+      width: 100%;
+      font-family: inherit;
+      font-size: 1rem;
+      padding: 10px 12px;
+      border: 3px solid #cbd5e1;
+      border-radius: 14px;
+      background: #f8fafc;
+      color: var(--ink);
+    }
+
+    .eltern-form input:focus,
+    .eltern-form select:focus,
+    #elternMassen:focus {
+      outline: none;
+      border-color: var(--sky);
+      background: #ffffff;
+    }
+
+    #elternMassen {
+      display: block;
+      margin: 6px 0 10px;
+      resize: vertical;
+    }
+
+    .eltern-titel {
+      margin: 22px 0 4px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      text-align: left;
+    }
+
+    .eltern-liste {
+      display: grid;
+      gap: 8px;
+      margin: 8px 0 12px;
+      text-align: left;
+    }
+
+    .eltern-posten {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      font-size: 0.95rem;
+      border: 3px solid #e2e8f0;
+      border-radius: 14px;
+      background: #f8fafc;
+    }
+
+    .eltern-posten button,
+    .eltern-alle {
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 800;
+      padding: 6px 10px;
+      border: 3px solid #fecaca;
+      border-radius: 10px;
+      background: #fee2e2;
+      color: #b91c1c;
+      cursor: pointer;
+    }
+
+    .eltern-posten button:focus-visible,
+    .eltern-alle:focus-visible {
+      outline: 3px solid #b91c1c;
+      outline-offset: 2px;
+    }
+
+    .eltern-link {
+      display: block;
+      margin: 10px auto 0;
+      padding: 0;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #64748b;
+      background: none;
+      border: none;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
     .puzzle {
       display: grid;
       gap: 8px;
@@ -716,6 +816,7 @@
           <li><button type="button" class="subject subject-btn" id="openMath">Mathe ▶</button></li>
           <li><button type="button" class="subject subject-btn" id="openLesen">Lesen ▶</button></li>
           <li><button type="button" class="subject subject-btn" id="openEnglisch">Englisch ▶</button></li>
+          <li><button type="button" class="subject subject-btn" id="openEigene">eigene aufgaben ▶</button></li>
         </ul>
       </article>
 
@@ -878,6 +979,62 @@
       </div>
     </div>
 
+    <div class="overlay" id="eigeneOverlay" hidden>
+      <div class="overlay-inner">
+        <button type="button" class="close" id="closeEigene">← Zurück</button>
+        <section class="math deutsch" aria-label="Eigene Aufgaben">
+          <div class="math-top">
+            <h2>eigene aufgaben</h2>
+            <div class="score">🍩 <span class="score-num">0</span> Donuts</div>
+          </div>
+          <p class="hint">Diese Aufgaben hat ein Erwachsener für dich eingetragen. Eine Aufgabe ohne Fehler gibt einen Donut.</p>
+          <div class="classes" role="group" aria-label="Klasse">
+            <button type="button" class="class-btn on" data-level="1">1. Klasse</button>
+            <button type="button" class="class-btn" data-level="2">2. Klasse</button>
+            <button type="button" class="class-btn" data-level="3">3. Klasse</button>
+            <button type="button" class="class-btn" data-level="4">4. Klasse</button>
+          </div>
+          <div class="question" id="eigeneQuestion">eigene aufgaben</div>
+          <div class="answers" id="eigeneAnswers"></div>
+          <p class="feedback" id="eigeneFeedback" aria-live="polite"></p>
+        </section>
+      </div>
+    </div>
+
+    <div class="overlay" id="elternOverlay" hidden>
+      <div class="overlay-inner">
+        <button type="button" class="close" id="closeEltern">← Zurück</button>
+        <section class="math deutsch" aria-label="Aufgaben eintragen">
+          <div class="math-top">
+            <h2>aufgaben eintragen</h2>
+          </div>
+          <p class="hint">Für Erwachsene: trage eine Frage und ihre Antworten ein. Dein Kind findet sie unter „eigene aufgaben“.</p>
+          <div class="eltern-form">
+            <label>frage<input type="text" id="elternFrage" maxlength="140" placeholder="z. b. wie viel ist 8 + 7?"></label>
+            <label>richtige antwort<input type="text" id="elternRichtig" maxlength="80"></label>
+            <label>falsche antwort 1<input type="text" id="elternFalsch1" maxlength="80"></label>
+            <label>falsche antwort 2<input type="text" id="elternFalsch2" maxlength="80"></label>
+            <label>falsche antwort 3<input type="text" id="elternFalsch3" maxlength="80"></label>
+            <label>klasse<select id="elternKlasse">
+              <option value="1">1. Klasse</option>
+              <option value="2">2. Klasse</option>
+              <option value="3">3. Klasse</option>
+              <option value="4">4. Klasse</option>
+            </select></label>
+          </div>
+          <button type="button" class="next" id="elternSpeichern">aufgabe speichern</button>
+          <p class="feedback" id="elternFeedback" aria-live="polite"></p>
+          <h3 class="eltern-titel">viele aufgaben auf einmal</h3>
+          <p class="hint">Eine Aufgabe pro Zeile, so: frage ; richtige antwort ; falsche antwort ; falsche antwort</p>
+          <textarea id="elternMassen" rows="4" placeholder="wie viel ist 7 + 5? ; 12 ; 11 ; 13"></textarea>
+          <button type="button" class="next" id="elternImport">zeilen hinzufügen</button>
+          <h3 class="eltern-titel">deine aufgaben</h3>
+          <div class="eltern-liste" id="elternListe"></div>
+          <button type="button" class="eltern-alle" id="elternAlle">alle löschen</button>
+        </section>
+      </div>
+    </div>
+
     <div class="overlay" id="spielOverlay" hidden>
       <div class="overlay-inner">
         <button type="button" class="close" id="closeSpiel">← Zurück</button>
@@ -942,6 +1099,7 @@
 
   <footer>
     iminikiwi · Lernen und Spielen
+    <button type="button" class="eltern-link" id="openEltern">für erwachsene: aufgaben eintragen</button>
   </footer>
 
   <script>
@@ -1237,7 +1395,25 @@
             return;
           }
 
-          var list = config.bank[level];
+          var list = config.own ? eigeneFuer(level) : config.bank[level];
+
+          if (list.length === 0) {
+            last = -1;
+            questionEl.hidden = false;
+            questionEl.textContent = 'noch keine aufgaben für diese klasse. ein erwachsener trägt sie ein.';
+            answersEl.innerHTML = '';
+            feedbackEl.textContent = '';
+            feedbackEl.className = 'feedback';
+
+            var eintragen = document.createElement('button');
+            eintragen.type = 'button';
+            eintragen.className = 'next';
+            eintragen.textContent = 'aufgaben eintragen →';
+            eintragen.addEventListener('click', elternOeffnen);
+            answersEl.appendChild(eintragen);
+            return;
+          }
+
           var index = Math.floor(Math.random() * list.length);
           if (list.length > 1) {
             while (index === last) {
@@ -1262,7 +1438,7 @@
         openButton.addEventListener('click', function () {
           overlay.hidden = false;
           document.body.style.overflow = 'hidden';
-          if (answersEl.children.length === 0) newTask();
+          if (answersEl.children.length === 0 || config.own) newTask();
           closeButton.focus();
         });
 
@@ -2357,6 +2533,223 @@
 
       jumpLevelBauen(jumpLevelLesen());
       jumpZeichnen();
+
+      /* Eigene Aufgaben: eintragen für Erwachsene */
+      var eigeneKey = 'iminikiwi-eigene';
+      var eigeneListe = [];
+      var eigeneOverlay = document.getElementById('eigeneOverlay');
+      var eigeneOpen = document.getElementById('openEigene');
+      var eigeneClose = document.getElementById('closeEigene');
+      var elternOverlay = document.getElementById('elternOverlay');
+      var elternOpen = document.getElementById('openEltern');
+      var elternClose = document.getElementById('closeEltern');
+      var elternFrage = document.getElementById('elternFrage');
+      var elternRichtig = document.getElementById('elternRichtig');
+      var elternFalsch1 = document.getElementById('elternFalsch1');
+      var elternFalsch2 = document.getElementById('elternFalsch2');
+      var elternFalsch3 = document.getElementById('elternFalsch3');
+      var elternKlasse = document.getElementById('elternKlasse');
+      var elternFeedback = document.getElementById('elternFeedback');
+      var elternListeEl = document.getElementById('elternListe');
+      var elternMassen = document.getElementById('elternMassen');
+      var elternSpeichernBtn = document.getElementById('elternSpeichern');
+      var elternImportBtn = document.getElementById('elternImport');
+      var elternAlleBtn = document.getElementById('elternAlle');
+
+      function eigeneLaden() {
+        var roh = null;
+        try {
+          roh = localStorage.getItem(eigeneKey);
+        } catch (e) {
+          roh = null;
+        }
+
+        var daten = [];
+        if (roh) {
+          try {
+            daten = JSON.parse(roh);
+          } catch (e) {
+            daten = [];
+          }
+        }
+
+        eigeneListe = Array.isArray(daten) ? daten.filter(function (aufgabe) {
+          return aufgabe && aufgabe.text && aufgabe.answer && Array.isArray(aufgabe.options);
+        }) : [];
+
+        return eigeneListe;
+      }
+
+      function eigeneSpeichern() {
+        localStorage.setItem(eigeneKey, JSON.stringify(eigeneListe));
+      }
+
+      function eigeneFuer(klasse) {
+        return eigeneListe.filter(function (aufgabe) {
+          return Number(aufgabe.klasse) === Number(klasse);
+        }).map(function (aufgabe) {
+          return { text: aufgabe.text, answer: aufgabe.answer, options: aufgabe.options.slice() };
+        });
+      }
+
+      function eigeneRefresh() {
+        if (eigeneOverlay.hidden) return;
+        var aktiv = eigeneOverlay.querySelector('.class-btn.on');
+        if (aktiv) aktiv.click();
+      }
+
+      function elternMeldung(text, art) {
+        elternFeedback.textContent = text;
+        elternFeedback.className = art ? 'feedback ' + art : 'feedback';
+      }
+
+      function elternOeffnen() {
+        elternOverlay.hidden = false;
+        document.body.style.overflow = 'hidden';
+        elternListeZeichnen();
+        elternFrage.focus();
+      }
+
+      function elternSchliessen() {
+        elternOverlay.hidden = true;
+        document.body.style.overflow = eigeneOverlay.hidden ? '' : 'hidden';
+        elternOpen.focus();
+      }
+
+      function elternListeZeichnen() {
+        elternListeEl.innerHTML = '';
+
+        if (eigeneListe.length === 0) {
+          var leer = document.createElement('p');
+          leer.className = 'hint';
+          leer.textContent = 'noch keine eigenen aufgaben.';
+          elternListeEl.appendChild(leer);
+          return;
+        }
+
+        eigeneListe.forEach(function (aufgabe, index) {
+          var zeile = document.createElement('div');
+          zeile.className = 'eltern-posten';
+
+          var text = document.createElement('span');
+          text.textContent = 'klasse ' + aufgabe.klasse + ': ' + aufgabe.text + ' → ' + aufgabe.answer;
+
+          var weg = document.createElement('button');
+          weg.type = 'button';
+          weg.textContent = 'löschen';
+          weg.addEventListener('click', function () {
+            eigeneListe.splice(index, 1);
+            eigeneSpeichern();
+            elternListeZeichnen();
+            elternMeldung('aufgabe gelöscht.', '');
+            eigeneRefresh();
+          });
+
+          zeile.appendChild(text);
+          zeile.appendChild(weg);
+          elternListeEl.appendChild(zeile);
+        });
+      }
+
+      function elternAufgabeSpeichern() {
+        var text = elternFrage.value.trim();
+        var richtig = elternRichtig.value.trim();
+        var falsch = [elternFalsch1.value, elternFalsch2.value, elternFalsch3.value]
+          .map(function (wert) { return wert.trim(); })
+          .filter(function (wert) { return wert !== ''; });
+
+        if (text === '' || richtig === '' || falsch.length < 2) {
+          elternMeldung('bitte frage, richtige antwort und zwei falsche antworten eintragen.', 'no');
+          return;
+        }
+
+        eigeneListe.push({
+          klasse: Number(elternKlasse.value),
+          text: text,
+          answer: richtig,
+          options: [richtig].concat(falsch)
+        });
+        eigeneSpeichern();
+
+        elternFrage.value = '';
+        elternRichtig.value = '';
+        elternFalsch1.value = '';
+        elternFalsch2.value = '';
+        elternFalsch3.value = '';
+        elternFrage.focus();
+
+        elternListeZeichnen();
+        elternMeldung('gespeichert. dein kind findet die aufgabe unter „eigene aufgaben“.', 'ok');
+        eigeneRefresh();
+      }
+
+      function elternZeilenImport() {
+        var zeilen = elternMassen.value.split('\n');
+        var anzahl = 0;
+        var zuKurz = 0;
+
+        zeilen.forEach(function (zeile) {
+          if (zeile.trim() === '') return;
+
+          var teile = zeile.split(';').map(function (teil) {
+            return teil.trim();
+          }).filter(function (teil) {
+            return teil !== '';
+          });
+
+          if (teile.length < 3) {
+            zuKurz = zuKurz + 1;
+            return;
+          }
+
+          eigeneListe.push({
+            klasse: Number(elternKlasse.value),
+            text: teile[0],
+            answer: teile[1],
+            options: teile.slice(1)
+          });
+          anzahl = anzahl + 1;
+        });
+
+        eigeneSpeichern();
+        elternMassen.value = '';
+        elternListeZeichnen();
+        eigeneRefresh();
+
+        if (anzahl === 0) {
+          elternMeldung('keine zeile erkannt. schreibe: frage ; richtig ; falsch ; falsch', 'no');
+        } else {
+          elternMeldung(anzahl + ' aufgaben hinzugefügt.' + (zuKurz ? ' ' + zuKurz + ' zeilen waren zu kurz.' : ''), 'ok');
+        }
+      }
+
+      eigeneLaden();
+
+      createSubject({
+        overlayId: 'eigeneOverlay', openId: 'openEigene', closeId: 'closeEigene',
+        questionId: 'eigeneQuestion', answersId: 'eigeneAnswers', feedbackId: 'eigeneFeedback',
+        own: true
+      });
+
+      elternOpen.addEventListener('click', elternOeffnen);
+      elternClose.addEventListener('click', elternSchliessen);
+      elternSpeichernBtn.addEventListener('click', elternAufgabeSpeichern);
+      elternImportBtn.addEventListener('click', elternZeilenImport);
+
+      elternAlleBtn.addEventListener('click', function () {
+        if (eigeneListe.length === 0) return;
+        if (!window.confirm('wirklich alle eigenen aufgaben löschen?')) return;
+
+        eigeneListe = [];
+        eigeneSpeichern();
+        elternListeZeichnen();
+        elternMeldung('alle aufgaben gelöscht.', '');
+        eigeneRefresh();
+      });
+
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && !elternOverlay.hidden) elternSchliessen();
+      });
     })();
   </script>
 </body>
