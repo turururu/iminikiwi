@@ -411,12 +411,26 @@
       box-shadow: 0 6px 0 var(--sky);
     }
 
-    .math.deutsch .question {
+    .overlay .math.lesen {
+      border-color: var(--coral);
+      box-shadow: 0 6px 0 var(--coral);
+    }
+
+    .overlay .math.englisch {
+      border-color: var(--sun);
+      box-shadow: 0 6px 0 var(--sun);
+    }
+
+    .math.deutsch .question,
+    .math.lesen .question,
+    .math.englisch .question {
       font-size: clamp(1.2rem, 3.6vw, 1.6rem);
       line-height: 1.35;
     }
 
-    .math.deutsch .answer {
+    .math.deutsch .answer,
+    .math.lesen .answer,
+    .math.englisch .answer {
       font-size: 1.15rem;
       padding: 14px 10px;
     }
@@ -472,8 +486,8 @@
         <ul class="subjects">
           <li><button type="button" class="subject subject-btn" id="openDeutsch">Deutsch ▶</button></li>
           <li><button type="button" class="subject subject-btn" id="openMath">Mathe ▶</button></li>
-          <li class="subject">Lesen</li>
-          <li class="subject">Englisch</li>
+          <li><button type="button" class="subject subject-btn" id="openLesen">Lesen ▶</button></li>
+          <li><button type="button" class="subject subject-btn" id="openEnglisch">Englisch ▶</button></li>
         </ul>
       </article>
 
@@ -538,6 +552,50 @@
           <div class="question" id="deutschQuestion">Deutsch</div>
           <div class="answers" id="deutschAnswers"></div>
           <p class="feedback" id="deutschFeedback" aria-live="polite"></p>
+        </section>
+      </div>
+    </div>
+
+    <div class="overlay" id="lesenOverlay" hidden>
+      <div class="overlay-inner">
+        <button type="button" class="close" id="closeLesen">← Zurück</button>
+        <section class="math lesen" aria-label="Lesen üben">
+          <div class="math-top">
+            <h2>Lesen üben</h2>
+            <div class="score">🍩 <span class="score-num">0</span> Donuts</div>
+          </div>
+          <p class="hint">Lies den kurzen Text. Wähle die richtige Antwort. Eine Aufgabe ohne Fehler gibt einen Donut.</p>
+          <div class="classes" role="group" aria-label="Klasse">
+            <button type="button" class="class-btn on" data-level="1">1. Klasse</button>
+            <button type="button" class="class-btn" data-level="2">2. Klasse</button>
+            <button type="button" class="class-btn" data-level="3">3. Klasse</button>
+            <button type="button" class="class-btn" data-level="4">4. Klasse</button>
+          </div>
+          <div class="question" id="lesenQuestion">Lesen</div>
+          <div class="answers" id="lesenAnswers"></div>
+          <p class="feedback" id="lesenFeedback" aria-live="polite"></p>
+        </section>
+      </div>
+    </div>
+
+    <div class="overlay" id="englischOverlay" hidden>
+      <div class="overlay-inner">
+        <button type="button" class="close" id="closeEnglisch">← Zurück</button>
+        <section class="math englisch" aria-label="Englisch üben">
+          <div class="math-top">
+            <h2>Englisch üben</h2>
+            <div class="score">🍩 <span class="score-num">0</span> Donuts</div>
+          </div>
+          <p class="hint">Wähle deine Klasse und die richtige Antwort. Eine Aufgabe ohne Fehler gibt einen Donut.</p>
+          <div class="classes" role="group" aria-label="Klasse">
+            <button type="button" class="class-btn on" data-level="1">1. Klasse</button>
+            <button type="button" class="class-btn" data-level="2">2. Klasse</button>
+            <button type="button" class="class-btn" data-level="3">3. Klasse</button>
+            <button type="button" class="class-btn" data-level="4">4. Klasse</button>
+          </div>
+          <div class="question" id="englischQuestion">Englisch</div>
+          <div class="answers" id="englischAnswers"></div>
+          <p class="feedback" id="englischFeedback" aria-live="polite"></p>
         </section>
       </div>
     </div>
@@ -734,30 +792,118 @@
 
       newTask();
 
-      /* Deutsch */
-      var deutschQuestionEl = document.getElementById('deutschQuestion');
-      var deutschAnswersEl = document.getElementById('deutschAnswers');
-      var deutschFeedbackEl = document.getElementById('deutschFeedback');
-      var deutschOverlay = document.getElementById('deutschOverlay');
-      var deutschOpen = document.getElementById('openDeutsch');
-      var deutschClose = document.getElementById('closeDeutsch');
-      var deutschSolved = false;
-      var deutschEarned = true;
-      var deutschLast = -1;
+      /* Fächer: Deutsch, Lesen, Englisch */
+      function createSubject(config) {
+        var overlay = document.getElementById(config.overlayId);
+        var openButton = document.getElementById(config.openId);
+        var closeButton = document.getElementById(config.closeId);
+        var questionEl = document.getElementById(config.questionId);
+        var answersEl = document.getElementById(config.answersId);
+        var feedbackEl = document.getElementById(config.feedbackId);
+        var classButtons = overlay.querySelectorAll('.class-btn');
 
-      var deutschLevel = 1;
+        var level = 1;
+        var solved = false;
+        var earned = true;
+        var last = -1;
 
-      var deutschClassButtons = document.querySelectorAll('#deutschOverlay .class-btn');
+        function newTask() {
+          solved = false;
+          earned = true;
+          feedbackEl.textContent = '';
+          feedbackEl.className = 'feedback';
 
-      Array.prototype.forEach.call(deutschClassButtons, function (button) {
-        button.addEventListener('click', function () {
-          deutschLevel = Number(button.getAttribute('data-level'));
-          Array.prototype.forEach.call(deutschClassButtons, function (other) {
-            other.classList.toggle('on', other === button);
+          var list = config.bank[level];
+          var index = Math.floor(Math.random() * list.length);
+          if (list.length > 1) {
+            while (index === last) {
+              index = Math.floor(Math.random() * list.length);
+            }
+          }
+          last = index;
+
+          var task = list[index];
+          questionEl.textContent = task.text;
+          answersEl.innerHTML = '';
+
+          shuffle(task.options.slice()).forEach(function (value) {
+            var button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'answer';
+            button.textContent = value;
+
+            button.addEventListener('click', function () {
+              if (solved) return;
+
+              if (value === task.answer) {
+                solved = true;
+                button.classList.add('right');
+
+                if (earned) {
+                  donuts = donuts + 1;
+                  localStorage.setItem(storeKey, String(donuts));
+                  showDonuts();
+                  feedbackEl.textContent = 'Richtig! Du bekommst einen Donut 🍩';
+                  feedbackEl.className = 'feedback ok';
+                } else {
+                  feedbackEl.textContent = 'Richtig gelöst. Aber du hast vorher daneben getippt. Diese Aufgabe gibt keinen Donut.';
+                  feedbackEl.className = 'feedback no';
+                }
+
+                Array.prototype.forEach.call(answersEl.querySelectorAll('button'), function (other) {
+                  other.disabled = true;
+                });
+
+                var next = document.createElement('button');
+                next.type = 'button';
+                next.className = 'next';
+                next.textContent = 'Nächste Aufgabe →';
+                next.addEventListener('click', newTask);
+                answersEl.appendChild(next);
+              } else {
+                earned = false;
+                button.classList.add('wrong');
+                button.disabled = true;
+                feedbackEl.textContent = 'Das ist nicht richtig. Diese Aufgabe gibt keinen Donut mehr. Löse sie trotzdem.';
+                feedbackEl.className = 'feedback no';
+              }
+            });
+
+            answersEl.appendChild(button);
           });
-          deutschNewTask();
+        }
+
+        Array.prototype.forEach.call(classButtons, function (button) {
+          button.addEventListener('click', function () {
+            level = Number(button.getAttribute('data-level'));
+            Array.prototype.forEach.call(classButtons, function (other) {
+              other.classList.toggle('on', other === button);
+            });
+            newTask();
+          });
         });
-      });
+
+        openButton.addEventListener('click', function () {
+          overlay.hidden = false;
+          document.body.style.overflow = 'hidden';
+          if (answersEl.children.length === 0) newTask();
+          closeButton.focus();
+        });
+
+        closeButton.addEventListener('click', function () {
+          overlay.hidden = true;
+          document.body.style.overflow = '';
+          openButton.focus();
+        });
+
+        document.addEventListener('keydown', function (event) {
+          if (event.key === 'Escape' && !overlay.hidden) {
+            overlay.hidden = true;
+            document.body.style.overflow = '';
+            openButton.focus();
+          }
+        });
+      }
 
       var deutschBank = {
         1: [
@@ -786,89 +932,76 @@
         ]
       };
 
-      function deutschNewTask() {
-        deutschSolved = false;
-        deutschEarned = true;
-        deutschFeedbackEl.textContent = '';
-        deutschFeedbackEl.className = 'feedback';
+      var lesenBank = {
+        1: [
+          { text: 'lisa hat einen roten ball. welche farbe hat der ball?', answer: 'rot', options: ['rot', 'blau', 'grün', 'gelb'] },
+          { text: 'tom trinkt milch. was trinkt tom?', answer: 'milch', options: ['milch', 'wasser', 'saft', 'tee'] },
+          { text: 'der hund bellt. welches tier bellt?', answer: 'der hund', options: ['der hund', 'die katze', 'der fisch', 'der vogel'] },
+          { text: 'mia liest ein buch. was liest mia?', answer: 'ein buch', options: ['ein buch', 'ein heft', 'eine zeitung', 'ein bild'] }
+        ],
+        2: [
+          { text: 'ben geht in den garten. wo ist ben?', answer: 'im garten', options: ['im garten', 'in der schule', 'im kino', 'im bad'] },
+          { text: 'anna hat drei äpfel. wie viele äpfel hat anna?', answer: 'drei', options: ['drei', 'zwei', 'vier', 'fünf'] },
+          { text: 'der ball ist rund. wie ist der ball?', answer: 'rund', options: ['rund', 'eckig', 'spitz', 'lang'] },
+          { text: 'lena gibt der katze futter. wen füttert lena?', answer: 'die katze', options: ['die katze', 'den hund', 'das pferd', 'den fisch'] }
+        ],
+        3: [
+          { text: 'pia packt ihren rucksack. sie nimmt ein brot und einen apfel mit. wohin geht pia?', answer: 'in die schule', options: ['in die schule', 'ins kino', 'ins schwimmbad', 'zum arzt'] },
+          { text: 'der regen fällt vom himmel. was braucht man?', answer: 'einen regenschirm', options: ['einen regenschirm', 'eine sonnenbrille', 'einen schlitten', 'einen fächer'] },
+          { text: 'max liest gern geschichten über tiere. was liest max gern?', answer: 'geschichten über tiere', options: ['geschichten über tiere', 'zeitungen', 'briefe', 'rechnungen'] },
+          { text: 'der laden ist geschlossen. was bedeutet „geschlossen“?', answer: 'zu', options: ['zu', 'offen', 'neu', 'groß'] }
+        ],
+        4: [
+          { text: 'das mädchen freut sich, weil es morgen geburtstag hat. warum freut sich das mädchen?', answer: 'weil es morgen geburtstag hat', options: ['weil es morgen geburtstag hat', 'weil es schlafen will', 'weil es hunger hat', 'weil es regnet'] },
+          { text: 'obwohl es regnet, geht jonas nach draußen. wie ist das wetter?', answer: 'regnerisch', options: ['regnerisch', 'sonnig', 'windstill', 'trocken'] },
+          { text: 'der lehrer sagt: „bitte leise.“ was sollen die kinder machen?', answer: 'leise sein', options: ['leise sein', 'laut singen', 'rennen', 'essen'] },
+          { text: 'was bedeutet „pünktlich“?', answer: 'genau zur richtigen zeit', options: ['genau zur richtigen zeit', 'viel zu spät', 'gar nicht', 'irgendwann'] }
+        ]
+      };
 
-        var list = deutschBank[deutschLevel];
-        var index = Math.floor(Math.random() * list.length);
-        if (list.length > 1) {
-          while (index === deutschLast) {
-            index = Math.floor(Math.random() * list.length);
-          }
-        }
-        deutschLast = index;
+      var englischBank = {
+        1: [
+          { text: 'what is „drei“ in english?', answer: 'three', options: ['three', 'two', 'four', 'five'] },
+          { text: 'what is „rot“ in english?', answer: 'red', options: ['red', 'blue', 'green', 'yellow'] },
+          { text: 'what is „hund“ in english?', answer: 'dog', options: ['dog', 'cat', 'mouse', 'bird'] },
+          { text: 'what is „eins“ in english?', answer: 'one', options: ['one', 'two', 'three', 'ten'] }
+        ],
+        2: [
+          { text: 'what is „schule“ in english?', answer: 'school', options: ['school', 'house', 'garden', 'street'] },
+          { text: 'what is „apfel“ in english?', answer: 'apple', options: ['apple', 'bread', 'milk', 'egg'] },
+          { text: 'what is „blau“ in english?', answer: 'blue', options: ['blue', 'black', 'brown', 'pink'] },
+          { text: 'what is „buch“ in english?', answer: 'book', options: ['book', 'table', 'chair', 'door'] }
+        ],
+        3: [
+          { text: 'what is „montag“ in english?', answer: 'monday', options: ['monday', 'friday', 'sunday', 'thursday'] },
+          { text: 'i ___ a student.', answer: 'am', options: ['am', 'is', 'are', 'be'] },
+          { text: 'what is „woche“ in english?', answer: 'week', options: ['week', 'month', 'year', 'day'] },
+          { text: 'what is „lehrer“ in english?', answer: 'teacher', options: ['teacher', 'doctor', 'farmer', 'driver'] }
+        ],
+        4: [
+          { text: 'she ___ to school every day.', answer: 'goes', options: ['goes', 'go', 'going', 'gone'] },
+          { text: 'what is „vielleicht“ in english?', answer: 'maybe', options: ['maybe', 'never', 'always', 'today'] },
+          { text: 'yesterday i ___ a film.', answer: 'watched', options: ['watched', 'watch', 'watching', 'watches'] },
+          { text: 'what is „obwohl“ in english?', answer: 'although', options: ['although', 'because', 'but', 'and'] }
+        ]
+      };
 
-        var task = list[index];
-        deutschQuestionEl.textContent = task.text;
-        deutschAnswersEl.innerHTML = '';
+      createSubject({
+        overlayId: 'deutschOverlay', openId: 'openDeutsch', closeId: 'closeDeutsch',
+        questionId: 'deutschQuestion', answersId: 'deutschAnswers', feedbackId: 'deutschFeedback',
+        bank: deutschBank
+      });
 
-        shuffle(task.options.slice()).forEach(function (value) {
-          var button = document.createElement('button');
-          button.type = 'button';
-          button.className = 'answer';
-          button.textContent = value;
+      createSubject({
+        overlayId: 'lesenOverlay', openId: 'openLesen', closeId: 'closeLesen',
+        questionId: 'lesenQuestion', answersId: 'lesenAnswers', feedbackId: 'lesenFeedback',
+        bank: lesenBank
+      });
 
-          button.addEventListener('click', function () {
-            if (deutschSolved) return;
-
-            if (value === task.answer) {
-              deutschSolved = true;
-              button.classList.add('right');
-
-              if (deutschEarned) {
-                donuts = donuts + 1;
-                localStorage.setItem(storeKey, String(donuts));
-                showDonuts();
-                deutschFeedbackEl.textContent = 'Richtig! Du bekommst einen Donut 🍩';
-                deutschFeedbackEl.className = 'feedback ok';
-              } else {
-                deutschFeedbackEl.textContent = 'Richtig gelöst. Aber du hast vorher daneben getippt. Diese Aufgabe gibt keinen Donut.';
-                deutschFeedbackEl.className = 'feedback no';
-              }
-
-              Array.prototype.forEach.call(deutschAnswersEl.querySelectorAll('button'), function (other) {
-                other.disabled = true;
-              });
-
-              var next = document.createElement('button');
-              next.type = 'button';
-              next.className = 'next';
-              next.textContent = 'Nächste Aufgabe →';
-              next.addEventListener('click', deutschNewTask);
-              deutschAnswersEl.appendChild(next);
-            } else {
-              deutschEarned = false;
-              button.classList.add('wrong');
-              button.disabled = true;
-              deutschFeedbackEl.textContent = 'Das ist nicht richtig. Diese Aufgabe gibt keinen Donut mehr. Löse sie trotzdem.';
-              deutschFeedbackEl.className = 'feedback no';
-            }
-          });
-
-          deutschAnswersEl.appendChild(button);
-        });
-      }
-
-      function openDeutsch() {
-        deutschOverlay.hidden = false;
-        document.body.style.overflow = 'hidden';
-        if (deutschAnswersEl.children.length === 0) deutschNewTask();
-        deutschClose.focus();
-      }
-
-      function closeDeutsch() {
-        deutschOverlay.hidden = true;
-        document.body.style.overflow = '';
-        deutschOpen.focus();
-      }
-
-      deutschOpen.addEventListener('click', openDeutsch);
-      deutschClose.addEventListener('click', closeDeutsch);
-      document.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape' && !deutschOverlay.hidden) closeDeutsch();
+      createSubject({
+        overlayId: 'englischOverlay', openId: 'openEnglisch', closeId: 'closeEnglisch',
+        questionId: 'englischQuestion', answersId: 'englischAnswers', feedbackId: 'englischFeedback',
+        bank: englischBank
       });
     })();
   </script>
