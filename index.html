@@ -617,6 +617,35 @@
       outline-offset: 2px;
     }
 
+    .eltern-knoepfe {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 8px;
+    }
+
+    #elternCode {
+      display: block;
+      width: 100%;
+      margin: 6px 0 10px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      border: 3px solid #cbd5e1;
+      border-radius: 14px;
+      background: #f8fafc;
+      color: var(--ink);
+      resize: vertical;
+      word-break: break-all;
+    }
+
+    #elternCode:focus {
+      outline: none;
+      border-color: var(--sky);
+      background: #ffffff;
+    }
+
     .eltern-link {
       display: block;
       margin: 10px auto 0;
@@ -1031,6 +1060,14 @@
           <h3 class="eltern-titel">deine aufgaben</h3>
           <div class="eltern-liste" id="elternListe"></div>
           <button type="button" class="eltern-alle" id="elternAlle">alle löschen</button>
+          <h3 class="eltern-titel">sicherung</h3>
+          <p class="hint">Mit einem Code kannst du deine Aufgaben in einem anderen Browser wieder einfügen. Erzeuge den Code und kopiere ihn. Bewahre ihn gut auf.</p>
+          <textarea id="elternCode" rows="3" placeholder="hier steht dein code"></textarea>
+          <div class="eltern-knoepfe">
+            <button type="button" class="next" id="elternCodeErzeugen">code erzeugen</button>
+            <button type="button" class="next" id="elternCodeKopieren">code kopieren</button>
+            <button type="button" class="next" id="elternCodeEinlesen">code einlesen</button>
+          </div>
         </section>
       </div>
     </div>
@@ -4548,6 +4585,145 @@
         elternMeldung('alle aufgaben gelöscht.', '');
         eigeneRefresh();
       });
+
+      var elternCode = document.getElementById('elternCode');
+      var elternCodeErzeugenBtn = document.getElementById('elternCodeErzeugen');
+      var elternCodeKopierenBtn = document.getElementById('elternCodeKopieren');
+      var elternCodeEinlesenBtn = document.getElementById('elternCodeEinlesen');
+      var eigeneCodePrefix = 'iminikiwi1:';
+
+      function eigeneCodeKodieren(text) {
+        var bytes = new TextEncoder().encode(text);
+        var roh = '';
+
+        for (var i = 0; i < bytes.length; i++) {
+          roh = roh + String.fromCharCode(bytes[i]);
+        }
+
+        return btoa(roh);
+      }
+
+      function eigeneCodeDekodieren(code) {
+        var roh = atob(code);
+        var bytes = new Uint8Array(roh.length);
+
+        for (var i = 0; i < roh.length; i++) {
+          bytes[i] = roh.charCodeAt(i);
+        }
+
+        return new TextDecoder().decode(bytes);
+      }
+
+      function eigeneCodeErzeugen() {
+        if (eigeneListe.length === 0) {
+          elternMeldung('noch keine aufgaben zum sichern.', 'no');
+          return;
+        }
+
+        var daten = eigeneListe.map(function (aufgabe) {
+          return {
+            klasse: aufgabe.klasse,
+            text: aufgabe.text,
+            answer: aufgabe.answer,
+            options: aufgabe.options
+          };
+        });
+
+        elternCode.value = eigeneCodePrefix + eigeneCodeKodieren(JSON.stringify(daten));
+        elternCode.focus();
+        elternCode.select();
+        elternMeldung('code für ' + eigeneListe.length + ' aufgaben erzeugt. kopiere ihn und bewahre ihn auf.', 'ok');
+      }
+
+      function eigeneCodeKopieren() {
+        if (elternCode.value.trim() === '') eigeneCodeErzeugen();
+        if (elternCode.value.trim() === '') return;
+
+        elternCode.focus();
+        elternCode.select();
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(elternCode.value).then(function () {
+            elternMeldung('code kopiert.', 'ok');
+          }, function () {
+            elternMeldung('der code ist markiert. drücke jetzt strg + c (oder lange auf den text).', '');
+          });
+        } else {
+          elternMeldung('der code ist markiert. drücke jetzt strg + c (oder lange auf den text).', '');
+        }
+      }
+
+      function eigeneCodeEinlesen() {
+        var code = elternCode.value.replace(/\s+/g, '');
+
+        if (code === '') {
+          elternMeldung('füge zuerst einen code in das feld ein.', 'no');
+          return;
+        }
+
+        if (code.indexOf(eigeneCodePrefix) !== 0) {
+          elternMeldung('das ist kein code von dieser seite.', 'no');
+          return;
+        }
+
+        var daten = null;
+        try {
+          daten = JSON.parse(eigeneCodeDekodieren(code.slice(eigeneCodePrefix.length)));
+        } catch (e) {
+          daten = null;
+        }
+
+        if (!Array.isArray(daten) || daten.length === 0) {
+          elternMeldung('der code ist kaputt. kopiere ihn nochmal ganz.', 'no');
+          return;
+        }
+
+        var neu = 0;
+        var schonDa = 0;
+        var kaputt = 0;
+
+        daten.forEach(function (eintrag) {
+          var lesbar = eintrag && typeof eintrag.text === 'string' && typeof eintrag.answer === 'string' && Array.isArray(eintrag.options) && eintrag.options.length >= 2;
+
+          if (!lesbar) {
+            kaputt = kaputt + 1;
+            return;
+          }
+
+          var doppelt = eigeneListe.some(function (aufgabe) {
+            return aufgabe.text === eintrag.text && aufgabe.answer === eintrag.answer;
+          });
+
+          if (doppelt) {
+            schonDa = schonDa + 1;
+            return;
+          }
+
+          var klasse = Number(eintrag.klasse);
+
+          eigeneListe.push({
+            klasse: klasse >= 1 && klasse <= 4 ? klasse : 1,
+            text: eintrag.text,
+            answer: eintrag.answer,
+            options: eintrag.options.map(String)
+          });
+          neu = neu + 1;
+        });
+
+        eigeneSpeichern();
+        elternListeZeichnen();
+        eigeneRefresh();
+
+        if (neu === 0) {
+          elternMeldung('nichts neues. ' + schonDa + ' aufgaben waren schon da.', '');
+        } else {
+          elternMeldung(neu + ' aufgaben eingefügt' + (schonDa ? ', ' + schonDa + ' waren schon da' : '') + (kaputt ? ', ' + kaputt + ' einträge waren kaputt' : '') + '.', 'ok');
+        }
+      }
+
+      elternCodeErzeugenBtn.addEventListener('click', eigeneCodeErzeugen);
+      elternCodeKopierenBtn.addEventListener('click', eigeneCodeKopieren);
+      elternCodeEinlesenBtn.addEventListener('click', eigeneCodeEinlesen);
 
       document.addEventListener('keydown', function (event) {
         if (event.key === 'Escape' && !elternOverlay.hidden) elternSchliessen();
