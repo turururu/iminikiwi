@@ -461,6 +461,60 @@
       padding: 14px 10px;
     }
 
+    .card.play .subject {
+      background: #fff1f2;
+      border-color: #fecdd3;
+      color: #9f1239;
+    }
+
+    .overlay .math.spiel-fach {
+      border-color: #ef4444;
+      box-shadow: 0 6px 0 #ef4444;
+    }
+
+    .spiel {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin: 4px 0 16px;
+    }
+
+    .karte {
+      font-family: inherit;
+      font-size: 1.8rem;
+      line-height: 1;
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      border-radius: 16px;
+      border: 3px solid #cbd5e1;
+      background: #f8fafc;
+      color: #94a3b8;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .karte:hover:not(:disabled) {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+    }
+
+    .karte.karte-offen,
+    .karte.karte-fertig {
+      background: #fff;
+      border-color: var(--sky);
+      color: var(--ink);
+    }
+
+    .karte.karte-fertig {
+      background: #dcfce7;
+      border-color: var(--grass);
+    }
+
+    .karte:disabled { cursor: default; }
+
     .note {
       margin-top: 32px;
       background: #fff8e1;
@@ -521,6 +575,9 @@
         <span class="icon" role="img" aria-label="Joystick">🎮</span>
         <h2>Spielen</h2>
         <p>Spiele kleine Spiele. Jede Runde kostet einen Donut.</p>
+        <ul class="subjects">
+          <li><button type="button" class="subject subject-btn" id="openSpiel">Paare finden ▶</button></li>
+        </ul>
       </article>
 
       <article class="card make">
@@ -667,6 +724,22 @@
           <div class="question" id="kunstQuestion">Kunst</div>
           <div class="answers" id="kunstAnswers"></div>
           <p class="feedback" id="kunstFeedback" aria-live="polite"></p>
+        </section>
+      </div>
+    </div>
+
+    <div class="overlay" id="spielOverlay" hidden>
+      <div class="overlay-inner">
+        <button type="button" class="close" id="closeSpiel">← Zurück</button>
+        <section class="math spiel-fach" aria-label="Spiel">
+          <div class="math-top">
+            <h2>paare finden</h2>
+            <div class="score">🍩 <span class="score-num">0</span> Donuts</div>
+          </div>
+          <p class="hint">Jede runde kostet einen donut. Der donut wird beim start abgezogen.</p>
+          <div class="spiel" id="spielBoard" hidden></div>
+          <p class="feedback" id="spielFeedback" aria-live="polite"></p>
+          <div id="spielAktion"></div>
         </section>
       </div>
     </div>
@@ -1238,6 +1311,148 @@
         overlayId: 'kunstOverlay', openId: 'openKunst', closeId: 'closeKunst',
         questionId: 'kunstQuestion', answersId: 'kunstAnswers', feedbackId: 'kunstFeedback',
         bank: kunstBank
+      });
+
+      /* Spiel: paare finden */
+      var spielOverlay = document.getElementById('spielOverlay');
+      var spielOpen = document.getElementById('openSpiel');
+      var spielClose = document.getElementById('closeSpiel');
+      var spielBoard = document.getElementById('spielBoard');
+      var spielFeedback = document.getElementById('spielFeedback');
+      var spielAktion = document.getElementById('spielAktion');
+
+      var spielSymbole = ['🐶', '🐱', '🐭', '🐰'];
+      var spielOffen = [];
+      var spielGefunden = 0;
+      var spielGesperrt = false;
+
+      function spielMeldung(text, art) {
+        spielFeedback.textContent = text;
+        spielFeedback.className = art ? 'feedback ' + art : 'feedback';
+      }
+
+      function spielKnopf(text, aktiv) {
+        spielAktion.innerHTML = '';
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'next';
+        button.textContent = text;
+        button.disabled = !aktiv;
+        button.addEventListener('click', spielRunde);
+        spielAktion.appendChild(button);
+      }
+
+      function spielStartbildschirm() {
+        spielBoard.innerHTML = '';
+        spielBoard.hidden = true;
+        spielOffen = [];
+        spielGefunden = 0;
+        spielGesperrt = false;
+
+        if (donuts < 1) {
+          spielMeldung('du brauchst 1 donut. löse zuerst eine aufgabe.', 'no');
+          spielKnopf('keine donuts', false);
+        } else {
+          spielMeldung('1 runde = 1 donut.', '');
+          spielKnopf('runde starten (1 🍩)', true);
+        }
+      }
+
+      function spielRunde() {
+        if (donuts < 1) {
+          spielMeldung('du brauchst 1 donut. löse zuerst eine aufgabe.', 'no');
+          spielKnopf('keine donuts', false);
+          return;
+        }
+
+        donuts = donuts - 1;
+        localStorage.setItem(storeKey, String(donuts));
+        showDonuts();
+
+        spielOffen = [];
+        spielGefunden = 0;
+        spielGesperrt = false;
+        spielAktion.innerHTML = '';
+        spielMeldung('finde alle vier paare.', '');
+
+        var karten = spielSymbole.concat(spielSymbole);
+        shuffle(karten);
+
+        spielBoard.innerHTML = '';
+        spielBoard.hidden = false;
+
+        karten.forEach(function (symbol) {
+          var button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'karte';
+          button.textContent = '?';
+          button.setAttribute('aria-label', 'karte');
+
+          button.addEventListener('click', function () {
+            if (spielGesperrt) return;
+            if (button.classList.contains('karte-offen')) return;
+            if (button.classList.contains('karte-fertig')) return;
+
+            button.classList.add('karte-offen');
+            button.textContent = symbol;
+            spielOffen.push({ button: button, symbol: symbol });
+
+            if (spielOffen.length < 2) return;
+
+            var erste = spielOffen[0];
+            var zweite = spielOffen[1];
+            spielOffen = [];
+
+            if (erste.symbol === zweite.symbol) {
+              erste.button.classList.add('karte-fertig');
+              zweite.button.classList.add('karte-fertig');
+              erste.button.disabled = true;
+              zweite.button.disabled = true;
+              spielGefunden = spielGefunden + 1;
+
+              if (spielGefunden === spielSymbole.length) {
+                spielMeldung('geschafft! du hast alle paare gefunden.', 'ok');
+                if (donuts >= 1) {
+                  spielKnopf('neue runde (1 🍩)', true);
+                } else {
+                  spielAktion.innerHTML = '';
+                }
+              }
+            } else {
+              spielGesperrt = true;
+              setTimeout(function () {
+                erste.button.classList.remove('karte-offen');
+                erste.button.textContent = '?';
+                zweite.button.classList.remove('karte-offen');
+                zweite.button.textContent = '?';
+                spielGesperrt = false;
+              }, 900);
+            }
+          });
+
+          spielBoard.appendChild(button);
+        });
+      }
+
+      spielOpen.addEventListener('click', function () {
+        spielOverlay.hidden = false;
+        document.body.style.overflow = 'hidden';
+        if (spielBoard.children.length === 0) spielStartbildschirm();
+        spielClose.focus();
+      });
+
+      spielClose.addEventListener('click', function () {
+        spielOverlay.hidden = true;
+        document.body.style.overflow = '';
+        spielOpen.focus();
+      });
+
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && !spielOverlay.hidden) {
+          spielOverlay.hidden = true;
+          document.body.style.overflow = '';
+          spielOpen.focus();
+        }
       });
     })();
   </script>
