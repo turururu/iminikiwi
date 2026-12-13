@@ -443,6 +443,76 @@
       box-shadow: 0 6px 0 #8b5cf6;
     }
 
+    .mal-bild {
+      display: block;
+      width: 100%;
+      max-width: 440px;
+      height: auto;
+      margin: 8px auto 4px;
+      border-radius: 16px;
+      border: 3px solid #ddd6fe;
+      background: #ffffff;
+      touch-action: manipulation;
+    }
+
+    .mal-flaeche {
+      fill: #f8fafc;
+      stroke: #94a3b8;
+      stroke-width: 1.5;
+      cursor: pointer;
+    }
+
+    .mal-flaeche:hover,
+    .mal-flaeche:focus-visible {
+      stroke: #4c1d95;
+      stroke-width: 3;
+    }
+
+    .mal-flaeche.fertig {
+      cursor: default;
+    }
+
+    .mal-zahl {
+      font-size: 14px;
+      font-weight: 800;
+      fill: #0f172a;
+      text-anchor: middle;
+      dominant-baseline: middle;
+      pointer-events: none;
+    }
+
+    .mal-farben {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin: 12px 0 4px;
+    }
+
+    .mal-farben button {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: 3px solid #cbd5e1;
+      font-family: inherit;
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: #0f172a;
+      text-shadow: 0 1px 0 #ffffff;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .mal-farben button.on {
+      border-color: #0f172a;
+      box-shadow: 0 0 0 4px #ddd6fe;
+    }
+
+    .mal-farben button:focus-visible {
+      outline: 3px solid #4c1d95;
+      outline-offset: 2px;
+    }
+
     .math.deutsch .question,
     .math.lesen .question,
     .math.englisch .question,
@@ -788,21 +858,22 @@
     <div class="overlay" id="kunstOverlay" hidden>
       <div class="overlay-inner">
         <button type="button" class="close" id="closeKunst">← Zurück</button>
-        <section class="math kunst" aria-label="Kunst üben">
+        <section class="math kunst" aria-label="Kunst: malen nach zahlen">
           <div class="math-top">
-            <h2>Kunst üben</h2>
+            <h2>kunst: malen nach zahlen</h2>
             <div class="score">🍩 <span class="score-num">0</span> Donuts</div>
           </div>
-          <p class="hint">Wähle deine Klasse und die richtige Antwort. Eine Aufgabe ohne Fehler gibt einen Donut.</p>
+          <p class="hint">wähle eine farbe und klicke dann die fläche mit der gleichen zahl an. ohne fehler gibt es einen donut.</p>
           <div class="classes" role="group" aria-label="Klasse">
             <button type="button" class="class-btn on" data-level="1">1. Klasse</button>
             <button type="button" class="class-btn" data-level="2">2. Klasse</button>
             <button type="button" class="class-btn" data-level="3">3. Klasse</button>
             <button type="button" class="class-btn" data-level="4">4. Klasse</button>
           </div>
-          <div class="question" id="kunstQuestion">Kunst</div>
-          <div class="answers" id="kunstAnswers"></div>
+          <svg id="kunstBild" class="mal-bild" viewBox="0 0 300 200" role="group" aria-label="malen nach zahlen"></svg>
+          <div class="mal-farben" id="kunstFarben" role="group" aria-label="farben"></div>
           <p class="feedback" id="kunstFeedback" aria-live="polite"></p>
+          <div id="kunstAktion"></div>
         </section>
       </div>
     </div>
@@ -1522,37 +1593,264 @@
         }
       });
 
-      var kunstBank = {
-        1: [
-          { text: 'welche farbe entsteht aus gelb und blau?', answer: 'grün', options: ['grün', 'rot', 'braun', 'schwarz'] },
-          { text: 'womit malt man mit wasserfarben?', answer: 'mit dem pinsel', options: ['mit dem pinsel', 'mit dem hammer', 'mit der schere', 'mit dem lineal'] },
-          { text: 'welche form ist rund?', answer: 'der kreis', options: ['der kreis', 'das quadrat', 'das dreieck', 'das rechteck'] },
-          { text: 'womit zeichnet man?', answer: 'mit dem stift', options: ['mit dem stift', 'mit dem kleber', 'mit der säge', 'mit dem hammer'] }
-        ],
-        2: [
-          { text: 'welche farbe entsteht aus rot und blau?', answer: 'lila', options: ['lila', 'grün', 'orange', 'gelb'] },
-          { text: 'wie nennt man ein bild von einer person?', answer: 'porträt', options: ['porträt', 'landschaft', 'plakat', 'muster'] },
-          { text: 'welche form hat drei ecken?', answer: 'das dreieck', options: ['das dreieck', 'das quadrat', 'der kreis', 'das rechteck'] },
-          { text: 'womit kann man ohne pinsel farbe auftragen?', answer: 'mit den fingern', options: ['mit den fingern', 'mit dem hammer', 'mit der schere', 'mit dem lineal'] }
-        ],
-        3: [
-          { text: 'welche farbe entsteht aus gelb und rot?', answer: 'orange', options: ['orange', 'grün', 'lila', 'blau'] },
-          { text: 'was ist ein stillleben?', answer: 'ein bild mit gegenständen', options: ['ein bild mit gegenständen', 'ein bild von einem menschen', 'ein bild von tieren in bewegung', 'ein bild von einem gebäude'] },
-          { text: 'welches material ist zum modellieren gut?', answer: 'ton', options: ['ton', 'papier', 'glas', 'stoff'] },
-          { text: 'wie nennt man ein bild von einer landschaft?', answer: 'landschaftsbild', options: ['landschaftsbild', 'porträt', 'plakat', 'muster'] }
-        ],
-        4: [
-          { text: 'welche drei sind die grundfarben?', answer: 'rot, gelb und blau', options: ['rot, gelb und blau', 'grün, orange und lila', 'schwarz, weiß und grau', 'rosa, braun und gold'] },
-          { text: 'was bedeutet „perspektive“ in einem bild?', answer: 'räumliche tiefe', options: ['räumliche tiefe', 'viele farben', 'schnelle striche', 'ein rahmen'] },
-          { text: 'wie nennt man die fläche, auf der man mit farbe malt?', answer: 'die leinwand', options: ['die leinwand', 'der rahmen', 'der pinsel', 'die palette'] },
-          { text: 'womit mischt man farben?', answer: 'auf der palette', options: ['auf der palette', 'auf dem tisch', 'im glas', 'auf dem boden'] }
-        ]
+      /* Kunst: malen nach zahlen */
+      var kunstOverlay = document.getElementById('kunstOverlay');
+      var kunstOpen = document.getElementById('openKunst');
+      var kunstClose = document.getElementById('closeKunst');
+      var kunstBild = document.getElementById('kunstBild');
+      var kunstFarben = document.getElementById('kunstFarben');
+      var kunstFeedback = document.getElementById('kunstFeedback');
+      var kunstAktion = document.getElementById('kunstAktion');
+      var kunstClassButtons = document.querySelectorAll('#kunstOverlay .class-btn');
+
+      var kunstFarbenListe = {
+        1: { farbe: '#ef4444', name: 'rot' },
+        2: { farbe: '#facc15', name: 'gelb' },
+        3: { farbe: '#3b82f6', name: 'blau' },
+        4: { farbe: '#22c55e', name: 'grün' },
+        5: { farbe: '#f97316', name: 'orange' },
+        6: { farbe: '#a855f7', name: 'lila' }
       };
 
-      createSubject({
-        overlayId: 'kunstOverlay', openId: 'openKunst', closeId: 'closeKunst',
-        questionId: 'kunstQuestion', answersId: 'kunstAnswers', feedbackId: 'kunstFeedback',
-        bank: kunstBank
+      var kunstBilder = {
+        1: {
+          name: 'ein haus',
+          farben: [1, 2, 3, 4],
+          formen: [
+            { nr: 3, form: 'rect', x: 0, y: 0, w: 300, h: 200, mx: 35, my: 24 },
+            { nr: 2, form: 'circle', cx: 252, cy: 42, r: 24, mx: 252, my: 42 },
+            { nr: 4, form: 'rect', x: 0, y: 155, w: 300, h: 45, mx: 40, my: 180 },
+            { nr: 1, form: 'rect', x: 95, y: 85, w: 110, h: 70, mx: 120, my: 118 },
+            { nr: 2, form: 'polygon', punkte: '80,90 150,42 220,90', mx: 150, my: 80 },
+            { nr: 4, form: 'rect', x: 132, y: 118, w: 36, h: 37, mx: 150, my: 137 }
+          ]
+        },
+        2: {
+          name: 'eine blume',
+          farben: [1, 2, 3, 4, 5],
+          formen: [
+            { nr: 3, form: 'rect', x: 0, y: 0, w: 300, h: 200, mx: 32, my: 24 },
+            { nr: 2, form: 'circle', cx: 252, cy: 40, r: 22, mx: 252, my: 40 },
+            { nr: 4, form: 'rect', x: 0, y: 160, w: 300, h: 40, mx: 40, my: 182 },
+            { nr: 4, form: 'rect', x: 143, y: 118, w: 14, h: 58, mx: 150, my: 147 },
+            { nr: 1, form: 'circle', cx: 150, cy: 44, r: 22, mx: 150, my: 44 },
+            { nr: 1, form: 'circle', cx: 116, cy: 74, r: 22, mx: 114, my: 74 },
+            { nr: 1, form: 'circle', cx: 184, cy: 74, r: 22, mx: 186, my: 74 },
+            { nr: 1, form: 'circle', cx: 150, cy: 104, r: 22, mx: 150, my: 108 },
+            { nr: 5, form: 'circle', cx: 150, cy: 74, r: 18, mx: 150, my: 74 },
+            { nr: 4, form: 'polygon', punkte: '157,132 196,116 164,158', mx: 180, my: 132 }
+          ]
+        },
+        3: {
+          name: 'ein fisch',
+          farben: [1, 2, 3, 4, 5, 6],
+          formen: [
+            { nr: 3, form: 'rect', x: 0, y: 0, w: 300, h: 200, mx: 30, my: 24 },
+            { nr: 2, form: 'rect', x: 0, y: 165, w: 300, h: 35, mx: 40, my: 183 },
+            { nr: 4, form: 'polygon', punkte: '30,165 48,120 66,165', mx: 48, my: 152 },
+            { nr: 1, form: 'polygon', punkte: '80,165 92,130 104,165', mx: 92, my: 150 },
+            { nr: 1, form: 'polygon', punkte: '200,70 250,52 250,148 200,130', mx: 228, my: 100 },
+            { nr: 5, form: 'circle', cx: 150, cy: 100, r: 55, mx: 150, my: 100 },
+            { nr: 6, form: 'circle', cx: 128, cy: 88, r: 9, mx: 128, my: 88 },
+            { nr: 6, form: 'polygon', punkte: '138,46 168,46 153,22', mx: 153, my: 38 }
+          ]
+        },
+        4: {
+          name: 'eine landschaft',
+          farben: [1, 2, 3, 4, 5, 6],
+          formen: [
+            { nr: 3, form: 'rect', x: 0, y: 0, w: 300, h: 200, mx: 28, my: 22 },
+            { nr: 2, form: 'circle', cx: 262, cy: 36, r: 20, mx: 262, my: 36 },
+            { nr: 6, form: 'polygon', punkte: '30,150 100,68 170,150', mx: 100, my: 116 },
+            { nr: 1, form: 'polygon', punkte: '130,150 200,88 270,150', mx: 200, my: 126 },
+            { nr: 4, form: 'rect', x: 0, y: 150, w: 300, h: 50, mx: 40, my: 178 },
+            { nr: 2, form: 'rect', x: 20, y: 104, w: 52, h: 46, mx: 38, my: 128 },
+            { nr: 1, form: 'polygon', punkte: '12,106 46,78 80,106', mx: 42, my: 98 },
+            { nr: 5, form: 'rect', x: 38, y: 124, w: 16, h: 26, mx: 46, my: 137 }
+          ]
+        }
+      };
+
+      var kunstLevel = 1;
+      var kunstGewaehlt = 0;
+      var kunstOffen = 0;
+      var kunstFehler = 0;
+      var kunstFertig = false;
+      var kunstGebaut = false;
+
+      function kunstMeldung(text, art) {
+        kunstFeedback.textContent = text;
+        kunstFeedback.className = art ? 'feedback ' + art : 'feedback';
+      }
+
+      function kunstKnopf(text, fn) {
+        kunstAktion.innerHTML = '';
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'next';
+        button.textContent = text;
+        button.addEventListener('click', fn);
+        kunstAktion.appendChild(button);
+      }
+
+      function kunstPaletteBauen(bild) {
+        kunstFarben.innerHTML = '';
+
+        bild.farben.forEach(function (nr) {
+          var info = kunstFarbenListe[nr];
+          var button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = nr;
+          button.style.background = info.farbe;
+          button.setAttribute('aria-label', 'farbe ' + nr + ': ' + info.name);
+          button.addEventListener('click', function () {
+            kunstGewaehlt = nr;
+            kunstMeldung('farbe ' + nr + ': ' + info.name + '. klicke jetzt eine fläche an.', '');
+            Array.prototype.forEach.call(kunstFarben.children, function (other) {
+              other.classList.toggle('on', other === button);
+            });
+          });
+          kunstFarben.appendChild(button);
+        });
+      }
+
+      function kunstFormBauen(form) {
+        var ns = 'http://www.w3.org/2000/svg';
+        var element;
+
+        if (form.form === 'circle') {
+          element = document.createElementNS(ns, 'circle');
+          element.setAttribute('cx', form.cx);
+          element.setAttribute('cy', form.cy);
+          element.setAttribute('r', form.r);
+        } else if (form.form === 'polygon') {
+          element = document.createElementNS(ns, 'polygon');
+          element.setAttribute('points', form.punkte);
+        } else {
+          element = document.createElementNS(ns, 'rect');
+          element.setAttribute('x', form.x);
+          element.setAttribute('y', form.y);
+          element.setAttribute('width', form.w);
+          element.setAttribute('height', form.h);
+        }
+
+        element.setAttribute('class', 'mal-flaeche');
+        element.setAttribute('data-nr', form.nr);
+        element.setAttribute('role', 'button');
+        element.setAttribute('tabindex', '0');
+        element.setAttribute('aria-label', 'fläche mit der zahl ' + form.nr);
+
+        var zahl = document.createElementNS(ns, 'text');
+        zahl.setAttribute('class', 'mal-zahl');
+        zahl.setAttribute('x', form.mx);
+        zahl.setAttribute('y', form.my);
+        zahl.textContent = form.nr;
+
+        function malen() {
+          kunstMalen(element, form.nr, zahl);
+        }
+
+        element.addEventListener('click', malen);
+        element.addEventListener('keydown', function (event) {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            malen();
+          }
+        });
+
+        kunstBild.appendChild(element);
+        kunstBild.appendChild(zahl);
+        kunstOffen = kunstOffen + 1;
+      }
+
+      function kunstMalen(flaeche, nr, zahl) {
+        if (kunstFertig) return;
+        if (flaeche.classList.contains('fertig')) return;
+
+        if (!kunstGewaehlt) {
+          kunstMeldung('wähle zuerst eine farbe unten.', 'no');
+          return;
+        }
+
+        if (kunstGewaehlt === nr) {
+          flaeche.style.fill = kunstFarbenListe[nr].farbe;
+          flaeche.classList.add('fertig');
+          zahl.style.display = 'none';
+          kunstOffen = kunstOffen - 1;
+          kunstMeldung('gut!', 'ok');
+          kunstPruefen();
+        } else {
+          kunstFehler = kunstFehler + 1;
+          kunstMeldung('diese fläche braucht die zahl ' + nr + '. du hast ' + kunstGewaehlt + ' gewählt.', 'no');
+        }
+      }
+
+      function kunstPruefen() {
+        if (kunstOffen > 0) return;
+
+        kunstFertig = true;
+
+        if (kunstFehler === 0) {
+          donuts = donuts + 1;
+          localStorage.setItem(storeKey, String(donuts));
+          showDonuts();
+          kunstMeldung('fertig und ohne fehler! du bekommst einen donut 🍩', 'ok');
+        } else {
+          kunstMeldung('fertig! aber du hattest ' + kunstFehler + ' fehler. dann gibt es keinen donut.', 'no');
+        }
+
+        kunstKnopf('neues bild', kunstNeu);
+      }
+
+      function kunstNeu() {
+        var bild = kunstBilder[kunstLevel];
+
+        kunstGebaut = true;
+        kunstGewaehlt = 0;
+        kunstOffen = 0;
+        kunstFehler = 0;
+        kunstFertig = false;
+
+        kunstBild.innerHTML = '';
+        kunstBild.setAttribute('aria-label', bild.name + ', malen nach zahlen');
+        kunstPaletteBauen(bild);
+        bild.formen.forEach(function (form) {
+          kunstFormBauen(form);
+        });
+
+        kunstAktion.innerHTML = '';
+        kunstMeldung('wähle eine farbe und klicke die fläche mit der gleichen zahl an.', '');
+      }
+
+      Array.prototype.forEach.call(kunstClassButtons, function (button) {
+        button.addEventListener('click', function () {
+          kunstLevel = Number(button.getAttribute('data-level'));
+          Array.prototype.forEach.call(kunstClassButtons, function (other) {
+            other.classList.toggle('on', other === button);
+          });
+          kunstNeu();
+        });
+      });
+
+      kunstOpen.addEventListener('click', function () {
+        kunstOverlay.hidden = false;
+        document.body.style.overflow = 'hidden';
+        if (!kunstGebaut) kunstNeu();
+        kunstClose.focus();
+      });
+
+      kunstClose.addEventListener('click', function () {
+        kunstOverlay.hidden = true;
+        document.body.style.overflow = '';
+        kunstOpen.focus();
+      });
+
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && !kunstOverlay.hidden) {
+          kunstOverlay.hidden = true;
+          document.body.style.overflow = '';
+          kunstOpen.focus();
+        }
       });
 
       /* Spiel: paare finden */
