@@ -493,6 +493,47 @@
       cursor: default;
     }
 
+    .jump-wrap {
+      width: 100%;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 3px solid #cbd5e1;
+      background: #e0f2fe;
+      margin: 4px 0 12px;
+    }
+
+    #jumpCanvas {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .jump-tasten {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    .jump-tasten button {
+      font-family: inherit;
+      font-size: 1.4rem;
+      font-weight: 800;
+      width: 66px;
+      height: 56px;
+      border-radius: 16px;
+      border: 3px solid #cbd5e1;
+      background: #f8fafc;
+      color: var(--ink);
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .jump-tasten button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
     .card.play .subject {
       background: #fff1f2;
       border-color: #fecdd3;
@@ -609,6 +650,7 @@
         <p>Spiele kleine Spiele. Jede Runde kostet einen Donut.</p>
         <ul class="subjects">
           <li><button type="button" class="subject subject-btn" id="openSpiel">Paare finden ▶</button></li>
+          <li><button type="button" class="subject subject-btn" id="openJump">Jump and run ▶</button></li>
         </ul>
       </article>
 
@@ -772,6 +814,29 @@
           <div class="spiel" id="spielBoard" hidden></div>
           <p class="feedback" id="spielFeedback" aria-live="polite"></p>
           <div id="spielAktion"></div>
+        </section>
+      </div>
+    </div>
+
+    <div class="overlay" id="jumpOverlay" hidden>
+      <div class="overlay-inner">
+        <button type="button" class="close" id="closeJump">← Zurück</button>
+        <section class="math spiel-fach" aria-label="Jump and run">
+          <div class="math-top">
+            <h2>jump and run</h2>
+            <div class="score">🍩 <span class="score-num">0</span> Donuts</div>
+          </div>
+          <p class="hint">Sammle alle drei sterne. Mit ← → läufst du, mit ↑ springst du. Jede runde kostet einen donut, der beim start abgezogen wird.</p>
+          <div class="jump-wrap">
+            <canvas id="jumpCanvas" width="640" height="360"></canvas>
+          </div>
+          <div class="jump-tasten" id="jumpTasten">
+            <button type="button" data-taste="links" aria-label="links">←</button>
+            <button type="button" data-taste="springen" aria-label="springen">↑</button>
+            <button type="button" data-taste="rechts" aria-label="rechts">→</button>
+          </div>
+          <p class="feedback" id="jumpFeedback" aria-live="polite"></p>
+          <div id="jumpAktion"></div>
         </section>
       </div>
     </div>
@@ -1625,6 +1690,296 @@
           spielOpen.focus();
         }
       });
+
+      /* Spiel: jump and run */
+      var jumpOverlay = document.getElementById('jumpOverlay');
+      var jumpOpen = document.getElementById('openJump');
+      var jumpClose = document.getElementById('closeJump');
+      var jumpCanvas = document.getElementById('jumpCanvas');
+      var jumpCtx = jumpCanvas.getContext('2d');
+      var jumpFeedback = document.getElementById('jumpFeedback');
+      var jumpAktion = document.getElementById('jumpAktion');
+      var jumpTasten = document.querySelectorAll('#jumpTasten button');
+
+      var jumpWeltBreite = 1500;
+      var jumpBoden = 300;
+      var jumpFigur = { x: 40, y: 270, w: 28, h: 30, vx: 0, vy: 0, boden: true };
+      var jumpPlatten = [
+        { x: 220, y: 240, w: 120 },
+        { x: 420, y: 190, w: 120 },
+        { x: 640, y: 240, w: 130 },
+        { x: 860, y: 180, w: 120 },
+        { x: 1060, y: 240, w: 140 }
+      ];
+      var jumpSterne = [
+        { x: 280, y: 190, weg: false },
+        { x: 480, y: 140, weg: false },
+        { x: 920, y: 130, weg: false }
+      ];
+      var jumpLinks = false;
+      var jumpRechts = false;
+      var jumpLaeuft = false;
+      var jumpBild = null;
+      var jumpKamera = 0;
+
+      function jumpMeldung(text, art) {
+        jumpFeedback.textContent = text;
+        jumpFeedback.className = art ? 'feedback ' + art : 'feedback';
+      }
+
+      function jumpTastenAktiv(aktiv) {
+        Array.prototype.forEach.call(jumpTasten, function (button) {
+          button.disabled = !aktiv;
+        });
+      }
+
+      function jumpKnopf(text, aktiv) {
+        jumpAktion.innerHTML = '';
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'next';
+        button.textContent = text;
+        button.disabled = !aktiv;
+        button.addEventListener('click', jumpRunde);
+        jumpAktion.appendChild(button);
+      }
+
+      function jumpZuruecksetzen() {
+        jumpFigur.x = 40;
+        jumpFigur.y = jumpBoden - jumpFigur.h;
+        jumpFigur.vx = 0;
+        jumpFigur.vy = 0;
+        jumpFigur.boden = true;
+        jumpKamera = 0;
+        jumpLinks = false;
+        jumpRechts = false;
+        jumpSterne.forEach(function (s) {
+          s.weg = false;
+        });
+      }
+
+      function jumpZeichnen() {
+        var ctx = jumpCtx;
+        var breite = jumpCanvas.width;
+        var hoehe = jumpCanvas.height;
+
+        var himmel = ctx.createLinearGradient(0, 0, 0, hoehe);
+        himmel.addColorStop(0, '#bfdbfe');
+        himmel.addColorStop(1, '#e0f2fe');
+        ctx.fillStyle = himmel;
+        ctx.fillRect(0, 0, breite, hoehe);
+
+        ctx.save();
+        ctx.translate(-jumpKamera, 0);
+
+        ctx.fillStyle = '#86efac';
+        ctx.fillRect(0, jumpBoden, jumpWeltBreite, hoehe - jumpBoden);
+
+        ctx.fillStyle = '#a78bfa';
+        jumpPlatten.forEach(function (p) {
+          ctx.fillRect(p.x, p.y, p.w, 16);
+        });
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '26px "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+        jumpSterne.forEach(function (s) {
+          if (s.weg) return;
+          ctx.fillText('⭐', s.x, s.y);
+        });
+
+        ctx.font = '30px "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+        ctx.fillText('🐰', jumpFigur.x + jumpFigur.w / 2, jumpFigur.y + jumpFigur.h / 2);
+
+        ctx.restore();
+      }
+
+      function jumpSpringen() {
+        if (!jumpLaeuft) return;
+        if (!jumpFigur.boden) return;
+        jumpFigur.vy = -11;
+        jumpFigur.boden = false;
+      }
+
+      function jumpPruefen() {
+        var alle = jumpSterne.every(function (s) {
+          return s.weg;
+        });
+        if (!alle) return false;
+
+        jumpLaeuft = false;
+        if (jumpBild) cancelAnimationFrame(jumpBild);
+        jumpBild = null;
+        jumpTastenAktiv(false);
+        jumpMeldung('geschafft! du hast alle sterne.', 'ok');
+
+        if (donuts >= 1) {
+          jumpKnopf('neue runde (1 🍩)', true);
+        } else {
+          jumpAktion.innerHTML = '';
+        }
+        return true;
+      }
+
+      function jumpSchritt() {
+        if (!jumpLaeuft) return;
+
+        jumpFigur.vx = jumpLinks ? -3.6 : jumpRechts ? 3.6 : 0;
+        jumpFigur.x += jumpFigur.vx;
+
+        if (jumpFigur.x < 10) jumpFigur.x = 10;
+        if (jumpFigur.x + jumpFigur.w > jumpWeltBreite - 10) {
+          jumpFigur.x = jumpWeltBreite - 10 - jumpFigur.w;
+        }
+
+        jumpFigur.vy += 0.62;
+        jumpFigur.y += jumpFigur.vy;
+
+        var auf = false;
+        if (jumpFigur.y + jumpFigur.h >= jumpBoden) {
+          jumpFigur.y = jumpBoden - jumpFigur.h;
+          jumpFigur.vy = 0;
+          auf = true;
+        }
+
+        if (jumpFigur.vy >= 0) {
+          jumpPlatten.forEach(function (p) {
+            if (jumpFigur.x + jumpFigur.w > p.x + 4 && jumpFigur.x < p.x + p.w - 4) {
+              var unten = jumpFigur.y + jumpFigur.h;
+              if (unten >= p.y && unten <= p.y + 22) {
+                jumpFigur.y = p.y - jumpFigur.h;
+                jumpFigur.vy = 0;
+                auf = true;
+              }
+            }
+          });
+        }
+
+        jumpFigur.boden = auf;
+
+        jumpSterne.forEach(function (s) {
+          if (s.weg) return;
+          var dx = jumpFigur.x + jumpFigur.w / 2 - s.x;
+          var dy = jumpFigur.y + jumpFigur.h / 2 - s.y;
+          if (Math.sqrt(dx * dx + dy * dy) < 28) s.weg = true;
+        });
+
+        jumpKamera = Math.max(0, Math.min(jumpFigur.x - 260, jumpWeltBreite - jumpCanvas.width));
+        jumpZeichnen();
+
+        if (jumpPruefen()) return;
+        jumpBild = requestAnimationFrame(jumpSchritt);
+      }
+
+      function jumpRunde() {
+        if (donuts < 1) {
+          jumpMeldung('du brauchst 1 donut. löse zuerst eine aufgabe.', 'no');
+          jumpKnopf('keine donuts', false);
+          return;
+        }
+
+        donuts = donuts - 1;
+        localStorage.setItem(storeKey, String(donuts));
+        showDonuts();
+
+        jumpZuruecksetzen();
+        jumpAktion.innerHTML = '';
+        jumpMeldung('sammle alle sterne.', '');
+        jumpTastenAktiv(true);
+        jumpLaeuft = true;
+        jumpZeichnen();
+
+        if (jumpBild) cancelAnimationFrame(jumpBild);
+        jumpBild = requestAnimationFrame(jumpSchritt);
+      }
+
+      function jumpStartbildschirm() {
+        jumpLaeuft = false;
+        if (jumpBild) cancelAnimationFrame(jumpBild);
+        jumpBild = null;
+        jumpTastenAktiv(false);
+        jumpZuruecksetzen();
+        jumpZeichnen();
+
+        if (donuts < 1) {
+          jumpMeldung('du brauchst 1 donut. löse zuerst eine aufgabe.', 'no');
+          jumpKnopf('keine donuts', false);
+        } else {
+          jumpMeldung('1 runde = 1 donut.', '');
+          jumpKnopf('runde starten (1 🍩)', true);
+        }
+      }
+
+      Array.prototype.forEach.call(jumpTasten, function (button) {
+        var taste = button.getAttribute('data-taste');
+
+        button.addEventListener('pointerdown', function (event) {
+          event.preventDefault();
+          if (!jumpLaeuft) return;
+          if (taste === 'links') jumpLinks = true;
+          if (taste === 'rechts') jumpRechts = true;
+          if (taste === 'springen') jumpSpringen();
+        });
+
+        function los(event) {
+          event.preventDefault();
+          if (taste === 'links') jumpLinks = false;
+          if (taste === 'rechts') jumpRechts = false;
+        }
+
+        button.addEventListener('pointerup', los);
+        button.addEventListener('pointercancel', los);
+        button.addEventListener('pointerleave', los);
+      });
+
+      document.addEventListener('keydown', function (event) {
+        if (jumpOverlay.hidden) return;
+        var k = event.key;
+        if (k === 'ArrowLeft' || k === 'a' || k === 'A') {
+          jumpLinks = true;
+          event.preventDefault();
+        } else if (k === 'ArrowRight' || k === 'd' || k === 'D') {
+          jumpRechts = true;
+          event.preventDefault();
+        } else if (k === 'ArrowUp' || k === 'w' || k === 'W' || k === ' ') {
+          jumpSpringen();
+          event.preventDefault();
+        }
+      });
+
+      document.addEventListener('keyup', function (event) {
+        var k = event.key;
+        if (k === 'ArrowLeft' || k === 'a' || k === 'A') jumpLinks = false;
+        if (k === 'ArrowRight' || k === 'd' || k === 'D') jumpRechts = false;
+      });
+
+      jumpOpen.addEventListener('click', function () {
+        jumpOverlay.hidden = false;
+        document.body.style.overflow = 'hidden';
+        if (!jumpLaeuft) jumpStartbildschirm();
+        jumpClose.focus();
+      });
+
+      function jumpZumachen() {
+        jumpLaeuft = false;
+        if (jumpBild) cancelAnimationFrame(jumpBild);
+        jumpBild = null;
+        jumpTastenAktiv(false);
+        jumpOverlay.hidden = true;
+        document.body.style.overflow = '';
+        jumpOpen.focus();
+      }
+
+      jumpClose.addEventListener('click', jumpZumachen);
+
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && !jumpOverlay.hidden) {
+          jumpZumachen();
+        }
+      });
+
+      jumpZuruecksetzen();
+      jumpZeichnen();
     })();
   </script>
 </body>
